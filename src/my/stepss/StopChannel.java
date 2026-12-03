@@ -17,7 +17,7 @@ import org.apache.commons.exec.PumpStreamHandler;
  * line, so {@link #listening()} is what tells the two apart. No version
  * number is compared anywhere.
  *
- * <p>This replaced a file. The GUI used to create {@code .kill_RAMSES} in the
+ * <p>This replaced a file. The GUI used to create a stop file in the
  * working directory and the engine asked the file system for it at every time
  * step, which on a cluster's network home was thousands of file-server
  * requests per second. Neither the file nor a kill-by-process-name may come

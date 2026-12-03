@@ -15,11 +15,12 @@ import org.apache.commons.exec.ExecuteResultHandler;
 import org.apache.commons.exec.ShutdownHookProcessDestroyer;
 
 /**
- * Launches external programs (editor, terminal, file manager, browser) and
- * kills stray processes by name, in a platform-appropriate way. Replaces the
- * bundled Notepad++ (run under Wine on Linux), the assorted taskkill/killall
- * branches that used to be scattered across the UI code, and the public-domain
- * BareBonesBrowserLaunch utility that opened every URL.
+ * Launches external programs (editor, terminal, file manager, browser) in a
+ * platform-appropriate way. Replaces the bundled Notepad++ (run under Wine on
+ * Linux) and the public-domain BareBonesBrowserLaunch utility that opened
+ * every URL. It kills nothing: a running engine is stopped through
+ * {@code StopChannel}, and terminated only through the handle of the process
+ * that was launched, never by name.
  */
 public final class PlatformLauncher {
 
@@ -318,36 +319,6 @@ public final class PlatformLauncher {
             cmd.addArgument(dir.getAbsolutePath(), false);
         }
         run(cmd, dir, "open a file manager");
-    }
-
-    /**
-     * Best-effort kill of every process named {@code baseName}. Never throws:
-     * a non-running process is a normal, silent outcome (the kill tool exits
-     * non-zero, which {@link Runtime#exec(String[])} does not surface as an
-     * exception at all), but the kill tool itself being missing is a genuinely
-     * different, useful signal, so that case is logged instead of being
-     * swallowed alongside the normal one.
-     */
-    public static void killByName(Platform p, String baseName) {
-        String[] command;
-        if (p == Platform.WINDOWS_X86_64) {
-            command = new String[] {"taskkill", "/F", "/IM", baseName + ".exe"};
-        } else {
-            command = new String[] {"killall", "-9", baseName};
-        }
-        try {
-            Runtime.getRuntime().exec(command);
-        } catch (IOException ex) {
-            // The kill tool itself (taskkill/killall) could not be launched -
-            // e.g. missing on a minimal install. Distinct from "nothing to
-            // kill", which never reaches this catch block, so it is worth a
-            // diagnostic rather than being silently dropped.
-            System.err.println("PlatformLauncher.killByName: could not run '"
-                    + command[0] + "': " + ex.getMessage());
-        } catch (RuntimeException ex) {
-            // Defensive: guarantee this method genuinely cannot throw.
-            System.err.println("PlatformLauncher.killByName: " + ex.getMessage());
-        }
     }
 
     private static Platform platformOrThrow() throws IOException {

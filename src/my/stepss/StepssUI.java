@@ -4722,32 +4722,39 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_searchTextFieldFocusGained
 
     private void stopSimulationButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_stopSimulationButtonActionPerformed
-        // Either press: the first asks the engine to finish (exit 0), the
-        // second kills it (non-zero), and neither is the engine's failure.
+        // Two presses, the same for every engine. The first asks the engine
+        // to finish its step and exit (exit 0) through its standard input;
+        // the second terminates the one process this run launched (non-zero).
+        // Neither is the engine's failure. See StopChannel for why this is a
+        // pipe and not a file in the working directory.
+        final StopChannel stop = runStop;
+        final ExecuteWatchdog watchdog = runWatchdog;
+        if (stop == null || watchdog == null) {
+            return;
+        }
         userStoppedRun = true;
-        try {
-            File fileTemp = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + ".kill_RAMSES");
-            if (fileTemp.exists()) {
-                fileTemp.delete();
-                PlatformLauncher.killByName(platform, "dynsim");
-                fileTemp = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + ".lock_RAMSES");
-                if (fileTemp.exists()) {
-                    fileTemp.delete();
-                }
-                runSimulation.setEnabled(true);
-                // The watcher thread will not get here for up to two seconds and
-                // Run is enabled now, so freeze this run's window before another
-                // run can open its own. finish() is idempotent enough for the
-                // watcher to call it again on the same window.
-                if (liveCurves != null) {
-                    liveCurves.finish();
-                    liveCurves = null;
-                }
-            } else {
-                fileTemp.createNewFile();
+        if (!stopRequested) {
+            stopRequested = true;
+            stop.requestStop();
+            if (!stop.listening()) {
+                // An engine from before the listener: it ignored the flag and
+                // will never read the line. Say so instead of leaving the
+                // button looking broken; nothing is terminated on this press.
+                banner.warn("This engine cannot stop cleanly. Press Stop again to terminate it.");
             }
-        } catch (IOException ex) {
-            Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
+            return;
+        }
+        watchdog.destroyProcess();
+        // The request to press again has been answered.
+        banner.clear();
+        runSimulation.setEnabled(true);
+        // The watcher thread will not get here until the process is gone and
+        // Run is enabled now, so freeze this run's window before another
+        // run can open its own. finish() is idempotent enough for the
+        // watcher to call it again on the same window.
+        if (liveCurves != null) {
+            liveCurves.finish();
+            liveCurves = null;
         }
     }//GEN-LAST:event_stopSimulationButtonActionPerformed
 
@@ -4936,6 +4943,8 @@ public class StepssUI extends javax.swing.JFrame {
         }
 
         command.addArgument("-t" + myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "cmd.txt");
+        // Turns on the engine's stop listener; an older engine ignores it.
+        command.addArgument(StopChannel.FLAG);
 
         simulExecutorResultHandler = new DefaultExecuteResultHandler();
         simulExecutor = new DefaultExecutor();
@@ -4959,12 +4968,20 @@ public class StepssUI extends javax.swing.JFrame {
         // launched through this method too, so the destination is chosen here
         // rather than duplicating the launch: with `ssa` set the output
         // belongs beside the button that started it, on the Analysis tab.
-        PumpStreamHandler streamHandler = ssa
-                ? new PumpStreamHandler(outputstreamSSA, outputstreamSSAErr)
-                : new PumpStreamHandler(outputstream, outputstreamErr);
+        final StopChannel streamHandler = ssa
+                ? new StopChannel(outputstreamSSA, outputstreamSSAErr)
+                : new StopChannel(outputstream, outputstreamErr);
         simulExecutor.setStreamHandler(streamHandler);
         simulExecutor.setWorkingDirectory(myTempDir);
         simulExecutor.setProcessDestroyer(processDestroyer);
+        // What the Stop button acts on: this run's pipe for the first press,
+        // this run's process for the second. The watchdog never times out; it
+        // is only the handle destroyProcess() needs.
+        final ExecuteWatchdog watchdog = new ExecuteWatchdog(ExecuteWatchdog.INFINITE_TIMEOUT);
+        simulExecutor.setWatchdog(watchdog);
+        runStop = streamHandler;
+        runWatchdog = watchdog;
+        stopRequested = false;
         final File runtimeCur = new File(myTempDir, "temp_display.cur");
         if (runtimeCurves) {
             // Before the launch, not after it. execute() returns before the
@@ -5033,6 +5050,9 @@ public class StepssUI extends javax.swing.JFrame {
         // This run's handler, captured like myCurves: a second run replaces the
         // field, and this thread must wait for the process it was started for.
         final DefaultExecuteResultHandler myHandler = simulExecutorResultHandler;
+        // And this run's stop handle, so the end of this run clears the fields
+        // only while they are still its own.
+        final StopChannel myStop = streamHandler;
         (new Thread() {
             @Override
             public void run() {
@@ -5040,8 +5060,8 @@ public class StepssUI extends javax.swing.JFrame {
                     // The process itself, not a sentinel file. This used to
                     // sleep two seconds and then wait for .lock_RAMSES to
                     // disappear, but the engine no longer writes that file
-                    // (.kill_RAMSES is still there; .lock_RAMSES is not in the
-                    // binary at all), so the wait always fell through at
+                    // (.lock_RAMSES is not in the binary at all), so the wait
+                    // always fell through at
                     // exactly 2.000s whatever the engine was doing. Anything
                     // still being written after that was lost: on the Nordic
                     // example the run-time window froze at 90713 bytes of a
@@ -5098,6 +5118,12 @@ public class StepssUI extends javax.swing.JFrame {
                         }
                     } else {
                         statusBar.finished("Simulation finished");
+                    }
+                    if (runStop == myStop) {
+                        // Nothing left for Stop to act on, which also keeps the
+                        // window-closing path from addressing a finished run.
+                        runStop = null;
+                        runWatchdog = null;
                     }
                     runSimulation.setEnabled(true);
                     saveTrajToFileButton.setEnabled(true);
@@ -6846,6 +6872,11 @@ public class StepssUI extends javax.swing.JFrame {
      * watcher thread, hence volatile. See RamsesOutcome.
      */
     private volatile boolean userStoppedRun = false;
+    /** The current run's pipe to the engine, and its process; null before the first run. Event thread only. */
+    private StopChannel runStop;
+    private ExecuteWatchdog runWatchdog;
+    /** Whether Stop has been pressed once for the current run, so the next press terminates. Event thread only. */
+    private boolean stopRequested = false;
     // The generated settings file the current small-signal run is to be given
     // after its data files, or null when no such run is in progress. A name
     // rather than a flag because createCommandFile writes it verbatim, and
