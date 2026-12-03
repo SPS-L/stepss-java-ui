@@ -4728,7 +4728,7 @@ public class StepssUI extends javax.swing.JFrame {
         // Neither is the engine's failure. See StopChannel for why this is a
         // pipe and not a file in the working directory.
         final StopChannel stop = runStop;
-        final ExecuteWatchdog watchdog = runWatchdog;
+        final StopChannel.Terminator watchdog = runWatchdog;
         if (stop == null || watchdog == null) {
             return;
         }
@@ -4744,7 +4744,7 @@ public class StepssUI extends javax.swing.JFrame {
             }
             return;
         }
-        watchdog.destroyProcess();
+        watchdog.terminate();
         // The request to press again has been answered.
         banner.clear();
         runSimulation.setEnabled(true);
@@ -4975,9 +4975,9 @@ public class StepssUI extends javax.swing.JFrame {
         simulExecutor.setWorkingDirectory(myTempDir);
         simulExecutor.setProcessDestroyer(processDestroyer);
         // What the Stop button acts on: this run's pipe for the first press,
-        // this run's process for the second. The watchdog never times out; it
-        // is only the handle destroyProcess() needs.
-        final ExecuteWatchdog watchdog = new ExecuteWatchdog(ExecuteWatchdog.INFINITE_TIMEOUT);
+        // this run's process for the second, which is a forced kill and not a
+        // request the engine could answer by finishing its step.
+        final StopChannel.Terminator watchdog = new StopChannel.Terminator();
         simulExecutor.setWatchdog(watchdog);
         runStop = streamHandler;
         runWatchdog = watchdog;
@@ -5120,6 +5120,11 @@ public class StepssUI extends javax.swing.JFrame {
                         statusBar.finished("Simulation finished");
                     }
                     if (runStop == myStop) {
+                        if (stopRequested && !myStop.listening()) {
+                            // The run ended by itself after the banner asked
+                            // for a second press; the request is moot.
+                            banner.clear();
+                        }
                         // Nothing left for Stop to act on, which also keeps the
                         // window-closing path from addressing a finished run.
                         runStop = null;
@@ -6874,7 +6879,7 @@ public class StepssUI extends javax.swing.JFrame {
     private volatile boolean userStoppedRun = false;
     /** The current run's pipe to the engine, and its process; null before the first run. Event thread only. */
     private StopChannel runStop;
-    private ExecuteWatchdog runWatchdog;
+    private StopChannel.Terminator runWatchdog;
     /** Whether Stop has been pressed once for the current run, so the next press terminates. Event thread only. */
     private boolean stopRequested = false;
     // The generated settings file the current small-signal run is to be given

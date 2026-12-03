@@ -4,6 +4,7 @@ import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import org.apache.commons.exec.ExecuteWatchdog;
 import org.apache.commons.exec.PumpStreamHandler;
 
 /**
@@ -98,6 +99,46 @@ final class StopChannel extends PumpStreamHandler {
             }
         }
         super.stop();
+    }
+
+    /**
+     * The second press: ends the one process this run launched, and leaves
+     * it no say in the matter.
+     *
+     * <p>{@link ExecuteWatchdog#destroyProcess()} alone is not enough. It
+     * calls {@code Process.destroy()}, which on Linux and macOS is a polite
+     * SIGTERM, and RAMSES answers its first SIGTERM by ending the run
+     * cleanly at the next step boundary. An engine that is nowhere near a
+     * step boundary (a long eigen-solve, a hang) would therefore survive the
+     * press meant to end it, and the watchdog forgets the process after one
+     * call, so no later press could reach it either. The watchdog is still
+     * told first, because that is what marks the exit as a kill for Commons
+     * Exec; the forced kill follows on the same process.
+     *
+     * <p>Never times out: it is a handle, not a timer.
+     */
+    static final class Terminator extends ExecuteWatchdog {
+
+        private volatile Process engine;
+
+        Terminator() {
+            super(INFINITE_TIMEOUT);
+        }
+
+        @Override
+        public synchronized void start(Process processToMonitor) {
+            engine = processToMonitor;
+            super.start(processToMonitor);
+        }
+
+        /** Harmless before the process has started and after it has exited. */
+        void terminate() {
+            destroyProcess();
+            Process p = engine;
+            if (p != null) {
+                p.destroyForcibly();
+            }
+        }
     }
 
     /** Passes every byte on unchanged and notes when the marker has gone by. */
