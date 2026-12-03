@@ -4732,21 +4732,27 @@ public class StepssUI extends javax.swing.JFrame {
         if (stop == null || watchdog == null) {
             return;
         }
-        userStoppedRun = true;
         if (!stopRequested) {
             stopRequested = true;
             stop.requestStop();
-            if (!stop.listening()) {
+            if (stop.listening()) {
+                userStoppedRun = true;
+            } else {
                 // An engine from before the listener: it ignored the flag and
                 // will never read the line. Say so instead of leaving the
-                // button looking broken; nothing is terminated on this press.
+                // button looking broken; nothing is terminated on this press,
+                // and the run is not marked as stopped: left alone it ends by
+                // itself, and its own outcome is the one to report.
                 banner.warn("This engine cannot stop cleanly. Press Stop again to terminate it.");
             }
             return;
         }
+        userStoppedRun = true;
         watchdog.terminate();
-        // The request to press again has been answered.
-        banner.clear();
+        if (!stop.listening()) {
+            // The request to press again has been answered.
+            banner.clear();
+        }
         runSimulation.setEnabled(true);
         // The watcher thread will not get here until the process is gone and
         // Run is enabled now, so freeze this run's window before another

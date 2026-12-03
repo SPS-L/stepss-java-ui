@@ -109,7 +109,7 @@ final class StopChannel extends PumpStreamHandler {
      * calls {@code Process.destroy()}, which on Linux and macOS is a polite
      * SIGTERM, and RAMSES answers its first SIGTERM by ending the run
      * cleanly at the next step boundary. An engine that is nowhere near a
-     * step boundary (a long eigen-solve, a hang) would therefore survive the
+     * step boundary (a long initialisation, a hang) would therefore survive the
      * press meant to end it, and the watchdog forgets the process after one
      * call, so no later press could reach it either. The watchdog is still
      * told first, because that is what marks the exit as a kill for Commons
@@ -133,11 +133,14 @@ final class StopChannel extends PumpStreamHandler {
 
         /** Harmless before the process has started and after it has exited. */
         void terminate() {
-            destroyProcess();
             Process p = engine;
-            if (p != null) {
-                p.destroyForcibly();
+            if (p == null) {
+                // Not started, or never will be. destroyProcess() would wait
+                // for the start without limit, on the event thread.
+                return;
             }
+            destroyProcess();
+            p.destroyForcibly();
         }
     }
 
