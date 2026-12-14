@@ -4,12 +4,18 @@ package my.stepss.ssa;
  * Builds the settings file a small-signal run is given after the case's own
  * data files.
  *
- * <p>The engine refuses the analysis under {@code $SCHEME IN} or
- * {@code $OMEGA_REF COI}, and both are settings the case chose for its
- * time-domain runs: {@code $OMEGA_REF COI} is the engine's own default, so a
- * case that never mentions the record lands on the refused value. Rather than
- * making the user edit their solver settings and remember to put them back,
- * the run is handed one extra data file carrying the two records, read last.
+ * <p>The engine refuses the analysis under {@code $SCHEME IN}, and an engine
+ * older than {@link EngineVersion#EITHER_FRAME_SINCE} refuses it under
+ * {@code $OMEGA_REF COI} as well. Both are settings the case chose for its
+ * time-domain runs, and {@code $OMEGA_REF COI} is the engine's own default, so
+ * a case that never mentions the record lands on the value an older engine
+ * refuses. Rather than making the user edit their solver settings and remember
+ * to put them back, the run is handed one extra data file carrying the records
+ * it needs, read last.
+ *
+ * <p>A current engine needs {@code $SCHEME DE} alone. It analyses the case in
+ * the reference frame the case set, and the two frames give one spectrum, so
+ * the frame is left as the user chose it.
  *
  * <p>Read last is what makes it an override rather than a conflict.
  * {@code get_settings.f90} restores every default and then walks the records
@@ -55,23 +61,27 @@ public final class SsaSettings {
     /**
      * The settings file contents.
      *
-     * <p>Two records and nothing else. Every record here overrides whatever
-     * the case set, so anything beyond what the analysis actually requires
-     * would silently change a user's run for no reason. {@code
-     * $EIG_MAX_STATES} in particular is deliberately absent: it is a memory
-     * guard rather than a correctness one, and the eigensolve holds
-     * 9*Nx^2 doubles at its peak, so raising it on the user's behalf would
-     * trade a clear refusal for an out-of-memory kill.
+     * <p>Only what the analysis requires, and nothing else. Every record here
+     * overrides whatever the case set, so anything beyond that would silently
+     * change a user's run for no reason. {@code $EIG_MAX_STATES} in particular
+     * is deliberately absent: it is a memory guard rather than a correctness
+     * one, and the eigensolve holds 9*Nx^2 doubles at its peak, so raising it
+     * on the user's behalf would trade a clear refusal for an out-of-memory
+     * kill.
      *
+     * @param forceSynchronousFrame whether to add {@code $OMEGA_REF SYN}, which
+     *     an engine older than {@link EngineVersion#EITHER_FRAME_SINCE} needs
+     *     and a current one does not
      * @return the file text, newline terminated
      */
-    public static String text() {
+    public static String text(boolean forceSynchronousFrame) {
         return "# Written by STEPSS for the small-signal run, and read after the\n"
                 + "# case's own data files. The engine keeps the last record of each\n"
-                + "# kind it reads, so these two are the ones the analysis runs under\n"
-                + "# whatever the case set. Nothing else here is changed.\n"
+                + "# kind it reads, so what is set here is what the analysis runs\n"
+                + "# under whatever the case set. Nothing else here is changed.\n"
                 + "\n"
                 + "$SCHEME DE                         ;\n"
-                + "$OMEGA_REF SYN                     ;\n";
+                + (forceSynchronousFrame
+                        ? "$OMEGA_REF SYN                     ;\n" : "");
     }
 }

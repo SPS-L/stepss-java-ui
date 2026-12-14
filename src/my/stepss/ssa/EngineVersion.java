@@ -58,6 +58,21 @@ public final class EngineVersion {
     private static final Pattern VERSION_LINE =
             Pattern.compile("Version:\\s*([0-9]+\\.[0-9]+)");
 
+    /**
+     * First RAMSES that analyses a case in whichever reference frame it is
+     * given. From here the linearised model carries the centre-of-inertia
+     * speed of every island as an algebraic variable with its own equation,
+     * under {@code $OMEGA_REF SYN} and {@code $OMEGA_REF COI} alike, so
+     * {@code EIG} accepts both and the two give one spectrum, and a
+     * {@code JAC} record writes its files under both.
+     *
+     * <p>Before it {@code EIG} refused {@code COI} and a {@code JAC} record
+     * under {@code COI} wrote nothing, which is why a small-signal run on an
+     * older engine is still handed {@code $OMEGA_REF SYN}; see
+     * {@link SsaSettings}.
+     */
+    public static final double EITHER_FRAME_SINCE = 3.88;
+
     private EngineVersion() {
     }
 
@@ -92,5 +107,16 @@ public final class EngineVersion {
      */
     public static boolean writesReadableSsa(double version) {
         return !Double.isNaN(version) && version >= READABLE_SSA_SINCE - EPS;
+    }
+
+    /**
+     * Whether a version runs the analysis under either reference frame.
+     *
+     * <p>An unreadable version is treated as not doing so, which costs
+     * nothing: the run is then given {@code $OMEGA_REF SYN}, and every engine
+     * that performs the analysis at all accepts that frame.
+     */
+    public static boolean analysesEitherFrame(double version) {
+        return !Double.isNaN(version) && version >= EITHER_FRAME_SINCE - EPS;
     }
 }

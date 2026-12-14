@@ -2784,8 +2784,8 @@ public class StepssUI extends javax.swing.JFrame {
             // Last, which is what makes it an override. The engine restores
             // its defaults and then applies the $ records in the order the
             // files were read, keeping the last of each, so a file listed
-            // after the case's own decides the settings the run uses. The two
-            // records in it are the two the analysis refuses to run without,
+            // after the case's own decides the settings the run uses. The
+            // records in it are the ones the analysis refuses to run without,
             // and writing them here rather than asking the user to edit their
             // solver settings is why the button works on any case. Non-null
             // only for the duration of an SSA run; see the EIG button.
@@ -3953,13 +3953,18 @@ public class StepssUI extends javax.swing.JFrame {
             String dstText = my.stepss.ssa.SsaDisturbance.text(base, analysisTime);
             FileUtils.writeStringToFile(dstFile, dstText, "UTF-8");
 
-            // The analysis is refused under $SCHEME IN or $OMEGA_REF COI, and
-            // COI is the engine's default, so a case that says nothing about
-            // either lands on a refusal. The settings the run needs are
-            // generated the way the disturbance above is and appended to the
-            // data files, where being last makes them win; see SsaSettings.
-            // The user's own solver settings file is never touched, so the
-            // next time-domain run is unaffected by having analysed the case.
+            // The analysis is refused under $SCHEME IN, and an engine older
+            // than 3.88 refuses it under $OMEGA_REF COI too, which is the
+            // engine's default, so a case that says nothing about either
+            // lands on a refusal. The settings the run needs are generated
+            // the way the disturbance above is and appended to the data
+            // files, where being last makes them win; see SsaSettings. A
+            // current engine analyses the case in the frame the case set, so
+            // it is given $SCHEME DE alone. The user's own solver settings
+            // file is never touched, so the next time-domain run is
+            // unaffected by having analysed the case.
+            boolean forceSyn = !my.stepss.ssa.EngineVersion
+                    .analysesEitherFrame(engineVersion);
             File settingsFile = new File(myTempDir.getAbsolutePath()
                     + System.getProperty("file.separator")
                     + my.stepss.ssa.SsaSettings.fileName(base));
@@ -3979,7 +3984,7 @@ public class StepssUI extends javax.swing.JFrame {
                 }
             }
             FileUtils.writeStringToFile(settingsFile,
-                    my.stepss.ssa.SsaSettings.text(), "UTF-8");
+                    my.stepss.ssa.SsaSettings.text(forceSyn), "UTF-8");
 
             // Last, after every refusal above, because it destroys the
             // previous run under this basename: a run that never starts must
@@ -4038,15 +4043,15 @@ public class StepssUI extends javax.swing.JFrame {
             File modes = new File(myTempDir.getAbsolutePath()
                     + System.getProperty("file.separator") + base + "_modes.dat");
             if (!modes.exists()) {
-                // The two settings the analysis needs are no longer worth
-                // naming here: the run was given them itself, so a failure is
+                // The settings the analysis needs are not worth naming as
+                // the cause: the run was given them itself, so a failure is
                 // something else and pointing at the solver settings would
                 // send the user to edit a file that is already correct.
-                banner.warn("No results were produced. The run was given $SCHEME DE and\n"
-                        + "$OMEGA_REF SYN, so the reason is elsewhere: usually a system\n"
-                        + "with more states than $EIG_MAX_STATES allows, or one with no\n"
-                        + "differential states at all. The engine says which, at the end\n"
-                        + "of the output below.");
+                banner.warn("No results were produced. The run was given $SCHEME DE"
+                        + (forceSyn ? " and\n$OMEGA_REF SYN" : "") + ", so the\n"
+                        + "reason is elsewhere: usually a system with more states than\n"
+                        + "$EIG_MAX_STATES allows, or one with no differential states at\n"
+                        + "all. The engine says which, at the end of the output below.");
                 return;
             }
 

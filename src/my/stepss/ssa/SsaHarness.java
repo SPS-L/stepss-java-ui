@@ -319,6 +319,7 @@ public final class SsaHarness {
         checkEngineVersionGuardsTheBoundary();
         checkDisturbanceCarriesNoParameters();
         checkSettingsCarryTheTwoRequiredRecords();
+        checkSettingsLeaveTheFrameToACurrentEngine();
         checkSettingsOverrideNothingElse();
         checkSettingsFileNameCannotCollide();
         checkManifestRoundTrip();
@@ -1280,7 +1281,7 @@ public final class SsaHarness {
     }
 
     private static void checkSettingsCarryTheTwoRequiredRecords() {
-        String dat = SsaSettings.text();
+        String dat = SsaSettings.text(true);
         expect("the decomposed scheme is set", true,
                 dat.contains("\n$SCHEME DE "));
         expect("the synchronous reference frame is set", true,
@@ -1296,6 +1297,26 @@ public final class SsaHarness {
     }
 
     /**
+     * From RAMSES 3.88 the analysis runs in the frame the case set, so the
+     * file must leave that record alone: an override nothing requires would
+     * change which frame a user's results are computed in without saying so.
+     */
+    private static void checkSettingsLeaveTheFrameToACurrentEngine() {
+        String dat = SsaSettings.text(false);
+        expect("a current engine is still given the decomposed scheme", true,
+                dat.contains("\n$SCHEME DE "));
+        expect("and no reference frame", false, dat.contains("$OMEGA_REF"));
+        expect("one record, terminated", 1, countOf(dat, ";"));
+        expect("that file ends with a newline too", true, dat.endsWith("\n"));
+        expect("3.87 is given the synchronous frame", false,
+                EngineVersion.analysesEitherFrame(3.87));
+        expect("3.88 keeps the frame of the case", true,
+                EngineVersion.analysesEitherFrame(3.88));
+        expect("an engine that could not be read is given the synchronous frame",
+                false, EngineVersion.analysesEitherFrame(Double.NaN));
+    }
+
+    /**
      * Nothing else is in the file. Every record here lands after the case's
      * own and therefore replaces it, so an extra one would change a user's
      * run without being asked. $EIG_MAX_STATES is the one most likely to be
@@ -1303,8 +1324,10 @@ public final class SsaHarness {
      * behalf trades a refusal for an out-of-memory kill.
      */
     private static void checkSettingsOverrideNothingElse() {
-        String dat = SsaSettings.text();
-        expect("exactly two settings records", 2, countOf(dat, "$"));
+        expect("exactly one settings record for a current engine", 1,
+                countOf(SsaSettings.text(false), "$"));
+        String dat = SsaSettings.text(true);
+        expect("exactly two settings records for an older one", 2, countOf(dat, "$"));
         expect("$EIG_MAX_STATES is not raised behind the user's back", false,
                 dat.contains("$EIG_MAX_STATES"));
         // Comments are '#', which loadrec skips. A '!' line is kept as a
