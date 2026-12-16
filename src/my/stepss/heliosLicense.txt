@@ -39,7 +39,7 @@ institutions, and personal non-profit purposes. For using the Software for
 commercial purposes, including but not restricted to consulting activities,
 design of commercial hardware or software products, or if you are a commercial
 entity participating in research projects, you have to contact the Authors
-(email: info@sps-lab.org) for a commercial license; see LICENSE-COMMERCIAL.md.
+(email: stepss@sps-lab.org) for a commercial license; see LICENSE-COMMERCIAL.md.
 
 You are not required to accept this License. Nothing else grants you permission
 to use the Software; the law prohibits this action if you do not accept this
