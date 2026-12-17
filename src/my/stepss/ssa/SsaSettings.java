@@ -65,7 +65,7 @@ public final class SsaSettings {
      * overrides whatever the case set, so anything beyond that would silently
      * change a user's run for no reason. {@code $EIG_MAX_STATES} in particular
      * is deliberately absent: it is a memory guard rather than a correctness
-     * one, and the eigensolve holds 9*Nx^2 doubles at its peak, so raising it
+     * one, and the eigensolve holds 10*Nx^2 doubles at its peak, so raising it
      * on the user's behalf would trade a clear refusal for an out-of-memory
      * kill.
      *
