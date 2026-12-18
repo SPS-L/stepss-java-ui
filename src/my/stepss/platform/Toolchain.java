@@ -33,13 +33,13 @@ public final class Toolchain {
 
         s.add(new ToolSpec(RAMSES)
             .on(Platform.WINDOWS_X86_64, new ToolSpec.Payload(
-                "payload/ramses-windows-x86_64-v3.88.zip", ToolSpec.Kind.ZIP,
+                "payload/ramses-windows-x86_64-v4.00.zip", ToolSpec.Kind.ZIP,
                 "ramses.exe", "dynsim.exe", true))
             .on(Platform.LINUX_X86_64, new ToolSpec.Payload(
-                "payload/ramses-linux-x86_64-v3.88.tar.gz", ToolSpec.Kind.TGZ,
+                "payload/ramses-linux-x86_64-v4.00.tar.gz", ToolSpec.Kind.TGZ,
                 "ramses", "dynsim", true))
             .on(Platform.MACOS_ARM64, new ToolSpec.Payload(
-                "payload/ramses-macos-arm64-v3.88.tar.gz", ToolSpec.Kind.TGZ,
+                "payload/ramses-macos-arm64-v4.00.tar.gz", ToolSpec.Kind.TGZ,
                 "ramses", "dynsim", true)));
 
         s.add(new ToolSpec(HELIOS)
@@ -66,26 +66,26 @@ public final class Toolchain {
 
         s.add(new ToolSpec(CODEGEN)
             .on(Platform.WINDOWS_X86_64, new ToolSpec.Payload(
-                "payload/codegen-windows-x86_64-v5.5.zip", ToolSpec.Kind.ZIP,
+                "payload/codegen-windows-x86_64-v5.6.zip", ToolSpec.Kind.ZIP,
                 "CODEGEN.exe", "CODEGEN.exe", true))
             .on(Platform.LINUX_X86_64, new ToolSpec.Payload(
-                "payload/codegen-linux-x86_64-v5.5.tar.gz", ToolSpec.Kind.TGZ,
+                "payload/codegen-linux-x86_64-v5.6.tar.gz", ToolSpec.Kind.TGZ,
                 "CODEGEN", "CODEGEN", true))
             .on(Platform.MACOS_ARM64, new ToolSpec.Payload(
-                "payload/codegen-macos-arm64-v5.5.tar.gz", ToolSpec.Kind.TGZ,
+                "payload/codegen-macos-arm64-v5.6.tar.gz", ToolSpec.Kind.TGZ,
                 "CODEGEN", "CODEGEN", true)));
 
         s.add(new ToolSpec(URAMSES)
             .on(Platform.WINDOWS_X86_64, new ToolSpec.Payload(
-                "payload/uramses-kit-v3.88.zip", URAMSES_DIR,
+                "payload/uramses-kit-v4.00.zip", URAMSES_DIR,
                 java.util.Arrays.asList("build/", "src/", "custom_models/", "tools/",
                                         "README.md", "LICENSE.rst", "modules_wg/")))
             .on(Platform.LINUX_X86_64, new ToolSpec.Payload(
-                "payload/uramses-kit-v3.88.zip", URAMSES_DIR,
+                "payload/uramses-kit-v4.00.zip", URAMSES_DIR,
                 java.util.Arrays.asList("build/", "src/", "custom_models/", "tools/",
                                         "README.md", "LICENSE.rst", "modules_l/")))
             .on(Platform.MACOS_ARM64, new ToolSpec.Payload(
-                "payload/uramses-kit-v3.88.zip", URAMSES_DIR,
+                "payload/uramses-kit-v4.00.zip", URAMSES_DIR,
                 java.util.Arrays.asList("build/", "src/", "custom_models/", "tools/",
                                         "README.md", "LICENSE.rst", "modules_m/"))));
 
