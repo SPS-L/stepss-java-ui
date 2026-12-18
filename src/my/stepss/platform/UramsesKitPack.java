@@ -195,6 +195,14 @@ public final class UramsesKitPack {
             if (source.indexOf(RouterSplicer.CASES_MARKER) < 0) {
                 problems.add(rel + " has no " + RouterSplicer.CASES_MARKER + " marker");
             }
+            if (rel.equals(RouterSplicer.routerFor(RouterSplicer.SLOT_KINDS.get(0)))) {
+                if (source.indexOf(RouterSplicer.AUX_EXTERNALS_ANCHOR) < 0) {
+                    problems.add(rel + " has no " + RouterSplicer.AUX_EXTERNALS_ANCHOR + " anchor");
+                }
+                if (source.indexOf(RouterSplicer.AUX_CASES_ANCHOR) < 0) {
+                    problems.add(rel + " has no " + RouterSplicer.AUX_CASES_ANCHOR + " anchor");
+                }
+            }
         }
         return problems;
     }

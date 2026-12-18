@@ -21,6 +21,7 @@ public final class CompileHarness {
     public static void main(String[] args) {
         checkKindParsing();
         checkSpliceInsertsBothPoints();
+        checkSlotSplice();
         checkSpliceIsDeterministic();
         checkSpliceOnAlreadySplicedOutputIsIdempotent();
         checkSpliceSkipsAlreadyRegisteredModel();
@@ -44,9 +45,41 @@ public final class CompileHarness {
         expect("kind dctl", "dctl", RouterSplicer.kindOf("dctl_thing.f90"));
         expect("model name", "exc_ENTSOE_lim", RouterSplicer.modelNameOf("exc_ENTSOE_lim.f90"));
         expect("router path", "src/usr_twop_models.f90", RouterSplicer.routerFor("twop"));
+        expect("kind pss", "pss", RouterSplicer.kindOf("pss_MYPSS.f90"));
+        expect("kind scl", "scl", RouterSplicer.kindOf("scl_MYSCL.f90"));
+        expect("slot router path", "src/usr_exc_models.f90", RouterSplicer.routerFor("oel"));
         expectThrows("unknown kind rejected", "zzz_model.f90");
         expectThrows("no underscore rejected", "model.f90");
         expectThrows("empty prefix rejected", "_model.f90");
+    }
+
+    /**
+     * A stabilizer or limiter model goes into assoc_excaux_ptr, before the
+     * kit's commented pss_MYPSS example, and dispatches on its prefixed name
+     * through aux_ptr; the exciter routine and its markers are left alone.
+     */
+    private static void checkSlotSplice() {
+        try {
+            String out = RouterSplicer.splice(pristineAux(), "pss",
+                    Arrays.asList("pss_MYPSS2"));
+            expect("slot external", 1, count(out, "external :: pss_MYPSS2"));
+            expect("slot case", 1, count(out, "case('pss_MYPSS2')"));
+            expect("slot pointer", 1, count(out, "aux_ptr=>pss_MYPSS2"));
+            expect("slot case before default", true,
+                    out.indexOf("case('pss_MYPSS2')") < out.lastIndexOf("case default"));
+            expect("slot case in the aux routine", true,
+                    out.indexOf("case('pss_MYPSS2')") > out.indexOf("subroutine assoc_excaux_ptr"));
+            expect("slot external in the aux routine", true,
+                    out.indexOf("external :: pss_MYPSS2") > out.indexOf("subroutine assoc_excaux_ptr"));
+            expect("slot splice idempotent", out,
+                    RouterSplicer.splice(out, "pss", Arrays.asList("pss_MYPSS2")));
+            String both = RouterSplicer.splice(out, "exc", Arrays.asList("exc_ALPHA"));
+            expect("exc after slot", 1, count(both, "exc_ptr=>exc_ALPHA"));
+            expect("exc case in the exciter routine", true,
+                    both.indexOf("case('exc_ALPHA')") < both.indexOf("end subroutine assoc_exciter_ptr"));
+        } catch (Exception ex) {
+            fail("slot splice threw: " + ex);
+        }
     }
 
     private static void checkSpliceInsertsBothPoints() {
@@ -477,6 +510,35 @@ public final class CompileHarness {
     }
 
     /** A minimal stand-in with the same shape as the real router. */
+    /** The exciter router of the RAMSES 4.00 kit, cut down to its structure. */
+    private static String pristineAux() {
+        List<String> lines = new ArrayList<String>();
+        lines.add("subroutine assoc_exciter_ptr(modelname,exc_ptr)");
+        lines.add("   " + RouterSplicer.EXTERNALS_MARKER);
+        lines.add("   select case (modelname4)");
+        lines.add("      " + RouterSplicer.CASES_MARKER);
+        lines.add("      case default");
+        lines.add("   end select");
+        lines.add("end subroutine assoc_exciter_ptr");
+        lines.add("subroutine assoc_excaux_ptr(slot,modelname,aux_ptr)");
+        lines.add("   external :: pss_PSS1A");
+        lines.add("   ! Declare your own stabilizer and limiter models here, for example");
+        lines.add("   ! external :: pss_MYPSS");
+        lines.add("   select case (fullname)");
+        lines.add("      case('pss_PSS1A')");
+        lines.add("         aux_ptr=>pss_PSS1A");
+        lines.add("      ! case('pss_MYPSS')");
+        lines.add("      !    aux_ptr=>pss_MYPSS");
+        lines.add("      case default");
+        lines.add("   end select");
+        lines.add("end subroutine assoc_excaux_ptr");
+        StringBuilder sb = new StringBuilder();
+        for (String l : lines) {
+            sb.append(l).append('\n');
+        }
+        return sb.toString();
+    }
+
     private static String pristine() {
         List<String> lines = new ArrayList<String>();
         lines.add("subroutine assoc_exciter_ptr(modelname,exc_ptr)");

@@ -25,8 +25,28 @@ public final class RouterSplicer {
     public static final String EXTERNALS_MARKER = "!<<STEPSS-GUI:EXTERNALS>>";
     public static final String CASES_MARKER = "!<<STEPSS-GUI:CASES>>";
 
+    /** The kinds that own a router file of their own, each with both markers. */
     public static final List<String> KINDS = Collections.unmodifiableList(
             Arrays.asList("exc", "inj", "tor", "twop", "dctl"));
+
+    /**
+     * Stabilizer and limiter models. They have no router of their own: the
+     * second routine of the exciter router, {@code assoc_excaux_ptr},
+     * dispatches them through {@code aux_ptr}, on the prefixed name
+     * ({@code case('pss_MYPSS')}), as RAMSES 4.00 and its kit define it.
+     */
+    public static final List<String> SLOT_KINDS = Collections.unmodifiableList(
+            Arrays.asList("pss", "oel", "uel", "scl"));
+
+    /**
+     * The two anchors in {@code assoc_excaux_ptr}. They are the commented
+     * example the kit carries for a user's own stabilizer, and stepss-uramses
+     * keeps them as the contract for this splice; inserting before them keeps
+     * the example last, and keeps the kit's {@code case default} after every
+     * spliced case.
+     */
+    public static final String AUX_EXTERNALS_ANCHOR = "! external :: pss_MYPSS";
+    public static final String AUX_CASES_ANCHOR = "! case('pss_MYPSS')";
 
     private RouterSplicer() {
     }
@@ -45,12 +65,12 @@ public final class RouterSplicer {
         int underscore = base.indexOf('_');
         if (underscore <= 0) {
             throw new IllegalArgumentException("Model file '" + fileName
-                    + "' has no <kind>_<name> prefix. Expected one of " + KINDS + ".");
+                    + "' has no <kind>_<name> prefix. Expected one of " + allKinds() + ".");
         }
         String kind = base.substring(0, underscore);
-        if (!KINDS.contains(kind)) {
+        if (!KINDS.contains(kind) && !SLOT_KINDS.contains(kind)) {
             throw new IllegalArgumentException("Model file '" + fileName
-                    + "' has unknown kind '" + kind + "'. Expected one of " + KINDS + ".");
+                    + "' has unknown kind '" + kind + "'. Expected one of " + allKinds() + ".");
         }
         return kind;
     }
@@ -62,6 +82,9 @@ public final class RouterSplicer {
 
     /** Kit-relative path of the router owning a kind. */
     public static String routerFor(String kind) {
+        if (SLOT_KINDS.contains(kind)) {
+            return "src/usr_exc_models.f90";
+        }
         if (!KINDS.contains(kind)) {
             throw new IllegalArgumentException("Unknown model kind: " + kind);
         }
@@ -91,6 +114,9 @@ public final class RouterSplicer {
      */
     public static String splice(String source, String kind, List<String> models)
             throws IOException {
+        if (SLOT_KINDS.contains(kind)) {
+            return spliceSlot(source, kind, models);
+        }
         requireMarker(source, EXTERNALS_MARKER, kind);
         requireMarker(source, CASES_MARKER, kind);
 
@@ -108,6 +134,41 @@ public final class RouterSplicer {
         String out = insertBefore(source, EXTERNALS_MARKER, externals.toString());
         out = insertBefore(out, CASES_MARKER, cases.toString());
         return out;
+    }
+
+    /**
+     * The stabilizer and limiter form of {@link #splice}: the models go into
+     * {@code assoc_excaux_ptr}, before its two anchors, with a pointer named
+     * {@code aux_ptr}. A model already registered is skipped, as for the
+     * other kinds.
+     *
+     * @throws IOException if either anchor is missing.
+     */
+    private static String spliceSlot(String source, String kind, List<String> models)
+            throws IOException {
+        requireMarker(source, AUX_EXTERNALS_ANCHOR, kind);
+        requireMarker(source, AUX_CASES_ANCHOR, kind);
+
+        StringBuilder externals = new StringBuilder();
+        StringBuilder cases = new StringBuilder();
+        for (String model : models) {
+            if (isAlreadyRegistered(source, "aux", model)) {
+                continue;
+            }
+            externals.append("   external :: ").append(model).append('\n');
+            cases.append("      case('").append(model).append("')\n");
+            cases.append("         aux_ptr=>").append(model).append("\n");
+        }
+
+        String out = insertBefore(source, AUX_EXTERNALS_ANCHOR, externals.toString());
+        out = insertBefore(out, AUX_CASES_ANCHOR, cases.toString());
+        return out;
+    }
+
+    private static List<String> allKinds() {
+        List<String> all = new java.util.ArrayList<String>(KINDS);
+        all.addAll(SLOT_KINDS);
+        return all;
     }
 
     /**
