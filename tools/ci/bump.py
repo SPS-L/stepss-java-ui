@@ -37,6 +37,7 @@ def run(repo_root, dry_run=False, up=_upstream):
 
     changed = []
     skipped = []
+    pending = []
     refreshed = []
     updates = {}
     renames = {}
@@ -59,6 +60,18 @@ def run(repo_root, dry_run=False, up=_upstream):
                     "pinned_version": old_version,
                     "upstream_version": new_version,
                     "reason": reason,
+                }
+            )
+            continue
+
+        # URAMSES has no release assets at all (see pins.asset_names), so an
+        # empty list is only a signal for the components that ship binaries.
+        if component != "uramses" and not release.assets:
+            pending.append(
+                {
+                    "component": component,
+                    "pinned_version": old_version,
+                    "upstream_version": new_version,
                 }
             )
             continue
@@ -139,7 +152,27 @@ def run(repo_root, dry_run=False, up=_upstream):
         pins.set_values(properties_path, updates)
         pins.rewrite_toolchain(toolchain_path, renames)
 
-    return {"changed": changed, "skipped": skipped, "refreshed": refreshed}
+    return {
+        "changed": changed,
+        "skipped": skipped,
+        "pending": pending,
+        "refreshed": refreshed,
+    }
+
+
+# Why `pending` exists, and why it is not `skipped` or an AssetNotFound.
+#
+# A component's release workflow publishes the GitHub release first and
+# uploads its binaries a few minutes later, then dispatches here. For those few
+# minutes `gh release view` already answers with the new tag and an empty asset
+# list, and a dispatch from ANOTHER component can land inside that window.
+#
+# A release with no assets at all is therefore read as "still uploading": the
+# pin stays where it is and the component's own dispatch, which fires only
+# after its uploads, re-pins it. It is not `skipped`, because that list files
+# an issue for a human, and nothing here needs one. A release with SOME assets
+# but not the expected names still raises AssetNotFound: that is a rename or a
+# broken release, and never a reason to guess at another file.
 
 
 def _refusal(old_version, new_version):

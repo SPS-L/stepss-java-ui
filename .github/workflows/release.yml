@@ -157,6 +157,11 @@ jobs:
               print("skipped: %s pinned %s, upstream %s"
                     % (entry["component"], entry["pinned_version"],
                        entry["upstream_version"]))
+          # A release still uploading its assets; its own dispatch re-pins it.
+          for entry in summary.get("pending", []):
+              print("pending: %s pinned %s, upstream %s has no assets yet"
+                    % (entry["component"], entry["pinned_version"],
+                       entry["upstream_version"]))
           if not summary["changed"] and not summary["skipped"]:
               print("No component moved.")
           PY
