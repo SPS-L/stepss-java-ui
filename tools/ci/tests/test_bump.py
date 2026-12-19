@@ -457,6 +457,60 @@ class MissingAssetTest(BumpTestCase):
         self.assertEqual(original_toolchain, open(self.toolchain).read())
 
 
+class ReleaseStillUploadingTest(BumpTestCase):
+    """A release published with no assets yet is left for its own dispatch."""
+
+    def test_an_empty_release_does_not_raise(self):
+        summary = bump.run(self.root, up=self.upstream_with("v1.2.0", []))
+        self.assertEqual([], summary["changed"])
+
+    def test_it_is_reported_as_pending(self):
+        summary = bump.run(self.root, up=self.upstream_with("v1.2.0", []))
+        self.assertEqual(
+            [
+                {
+                    "component": "dyngraph",
+                    "pinned_version": "1.1.0",
+                    "upstream_version": "1.2.0",
+                }
+            ],
+            summary["pending"],
+        )
+
+    def test_it_files_no_issue(self):
+        summary = bump.run(self.root, up=self.upstream_with("v1.2.0", []))
+        self.assertEqual([], summary["skipped"])
+
+    def test_it_writes_and_downloads_nothing(self):
+        original_properties = open(self.properties).read()
+        original_toolchain = open(self.toolchain).read()
+        fake = self.upstream_with("v1.2.0", [])
+        bump.run(self.root, up=fake)
+        self.assertEqual([], fake.downloaded)
+        self.assertEqual(original_properties, open(self.properties).read())
+        self.assertEqual(original_toolchain, open(self.toolchain).read())
+
+    def test_another_component_still_bumps(self):
+        # The 2026-12-18 shape: one component's dispatch arrives while another
+        # component's release is still uploading.
+        fake = self.upstream_with("v1.2.0", [], ramses_tag="v3.56")
+        summary = bump.run(self.root, up=fake)
+        self.assertEqual(["ramses"], [e["component"] for e in summary["changed"]])
+        self.assertEqual(["dyngraph"], [e["component"] for e in summary["pending"]])
+
+    def test_uramses_is_never_pending(self):
+        # URAMSES never has assets, so an empty list must not hold it back.
+        summary = bump.run(
+            self.root, up=self.upstream_with(uramses="v3.56", ramses_tag="v3.56")
+        )
+        self.assertEqual([], summary["pending"])
+        self.assertIn("uramses", [e["component"] for e in summary["changed"]])
+
+    def test_nothing_pending_when_nothing_moved(self):
+        summary = bump.run(self.root, up=self.upstream_with())
+        self.assertEqual([], summary["pending"])
+
+
 class ToolchainDriftTest(BumpTestCase):
     def test_stale_toolchain_entry_leaves_both_files_untouched(self):
         # Simulate Toolchain.java having already drifted from
