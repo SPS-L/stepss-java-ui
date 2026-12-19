@@ -88,7 +88,7 @@ public final class ExampleCatalog {
     /**
      * A required value, or an {@link IOException} naming the key.
      *
-     * <p>Every key an entry has is required now. An entry with no {@code .dir}
+     * <p>Every key an entry has is required. An entry with no {@code .dir}
      * would extract over the examples root itself, and one with no {@code .cfg}
      * names no case. {@code .extra} is the only optional key, and it is read
      * straight from {@link Properties} with a default rather than through here.

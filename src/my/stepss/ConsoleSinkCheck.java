@@ -12,12 +12,11 @@ import javax.swing.SwingUtilities;
  * output: {@link TextareaOutputStream}, and the {@link HeliosLog.Filter} the
  * Power Flow Simulation console wraps it in.
  *
- * <p>Guards the defect that shipped: every exec site handed one sink to both of
- * {@code PumpStreamHandler}'s stdout and stderr pumps, so two threads shared a
- * line buffer and helios output reached the pane with its characters woven
- * together - {@code "=h e l i-o3s.:5 s t a t Qu=s:  C-O0N.V7E R G E D"} is one
- * line interleaved with another. Lines were also dropped and duplicated,
- * because the old flush() captured and reset the buffer in two steps.
+ * <p>Guards against one sink shared by {@code PumpStreamHandler}'s stdout and
+ * stderr pumps: two threads on one line buffer weave helios output together -
+ * {@code "=h e l i-o3s.:5 s t a t Qu=s:  C-O0N.V7E R G E D"} is one line
+ * interleaved with another - and a flush() that captures and resets the buffer
+ * in two steps drops and duplicates lines.
  *
  * <p>Lives in this package because {@code TextareaOutputStream} is
  * package-private; run from {@code tools/compile-harness.sh} alongside the

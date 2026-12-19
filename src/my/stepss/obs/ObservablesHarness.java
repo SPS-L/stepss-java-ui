@@ -132,8 +132,7 @@ public final class ObservablesHarness {
     }
 
     /**
-     * Remove used to be removeItemAt(getSelectedIndex()) with no guard, so on
-     * an empty list it was removeItemAt(-1).
+     * Remove on an empty list must not reach removeItemAt(-1).
      */
     private static void checkRemoveIsSafe() {
         ObservableCategory row = new ObservableCategory(Kind.DCTL);
@@ -252,7 +251,7 @@ public final class ObservablesHarness {
             wrapper.add(line);
             content.add(wrapper);
         }
-        // The third level, and the one that broke the old walk.
+        // The third level, which a walk of direct children cannot reach.
         new JScrollPane(content);
 
         for (ObservableCategory row : wizard.categories()) {

@@ -90,15 +90,9 @@ public class StepssUI extends javax.swing.JFrame {
      *
      * <p>Read from both ends: {@link #fillObservableTypes()} builds the three
      * dropdowns out of the labels, {@link #writeObservable} turns the label
-     * the user picked back into its keyword. That used to be six independent
-     * copies of the same twelve strings, the array literal generated once per
-     * dropdown into {@code initComponents()} and the labels again as the cases
-     * of three copied switches, which is how "Center of Intertia" and "Branch
-     * Rective Power" lasted as long as they did.
-     *
-     * <p>The duplication was worse than the typos it hid. The two halves had
-     * to agree character for character, and a label corrected in a dropdown
-     * but not in its switch matches no case, so the row falls through to the
+     * the user picked back into its keyword. One map, because the two halves
+     * have to agree character for character: a label that differs between a
+     * dropdown and its lookup matches nothing, so the row falls through to the
      * failure return and the observable is dropped rather than plotted.
      */
     private static final Map<String, String> OBSERVABLE_TYPES = observableTypes();
@@ -134,14 +128,13 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * The controls Save and Load configuration persist, named once.
      *
-     * <p>Field references, handed over at construction. Both handlers used to
-     * find their controls by walking {@code jPanel2} and {@code jPanel4} for
-     * direct children and matching on {@code getName()}, which tied the file
-     * format to the layout: {@code applyModernChrome()} reparents every one of
-     * those controls into a scroll pane or a wrapper panel, so from the day it
-     * arrived the walk matched none of the twenty-four and Save configuration
-     * wrote a file holding nothing but a date comment. Naming the set is what
-     * makes the next relayout a non-event.
+     * <p>Field references, handed over at construction, rather than a walk of
+     * {@code jPanel2} and {@code jPanel4} matching on {@code getName()}. A walk
+     * ties the file format to the layout: {@code applyModernChrome()} reparents
+     * every one of those controls into a scroll pane or a wrapper panel, so it
+     * would find none of the twenty-four and Save configuration would write a
+     * file holding nothing but a date comment. Naming the set is what makes a
+     * relayout a non-event.
      */
     private final ScenarioBinding scenarioBinding;
 
@@ -149,10 +142,9 @@ public class StepssUI extends javax.swing.JFrame {
      * The Observables tab, named once.
      *
      * <p>Field references and eight rows this builds, handed over at
-     * construction. Clear used to find its controls by walking jPanel7 and
-     * matching on widget type, which tied what it cleared to the layout: that
-     * panel was the last one applyModernChrome() left alone, and the day it
-     * stopped being so, Clear would have stopped clearing without a word.
+     * construction, so what Clear clears does not depend on the layout: a walk
+     * of jPanel7 matching on widget type would stop clearing without a word
+     * the day applyModernChrome() rewraps that panel.
      */
     private final ObservableWizard observables;
 
@@ -232,9 +224,9 @@ public class StepssUI extends javax.swing.JFrame {
             outputstreamPFC = new TextareaOutputStream(pfcPane);
             // A second sink per pane, for the child's stderr. Commons Exec
             // pumps stdout and stderr on separate threads, so passing one
-            // sink to both put two threads on a single line buffer and wove
-            // their characters together mid-word. Each stream buffers its
-            // own partial line now; they share the text area safely because
+            // sink to both would put two threads on a single line buffer and
+            // weave their characters together mid-word. Each stream buffers
+            // its own partial line; they share the text area safely because
             // appends are marshalled onto the EDT.
             outputstreamErr = new TextareaOutputStream(simulationOutput);
             outputstreamCGErr = new TextareaOutputStream(codegenPane);
@@ -347,20 +339,16 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * Replaces each tab's layout, leaving the form owning which controls exist.
      *
-     * <p>The generated GroupLayout packed everything to the top left and let go:
-     * on a maximised window the System Data tab used the top 400px and left
-     * three quarters of the screen grey, with Clear Files stranded at the bottom
-     * on its own, about 1,250px from the rows it clears. Only the console panes
-     * grew, because only they were given a resize weight.
+     * <p>The generated GroupLayout packs everything to the top left: on a
+     * maximised window the System Data tab would use the top 400px and leave
+     * three quarters of the screen grey, with only the console panes growing.
      *
-     * <p>Every tab is BorderLayout now: what you set at the top, what you read
-     * in the middle carrying the weight, what you do along the bottom. That is
-     * the shape SsaResultsWindow already had, and the reason it feels current
-     * beside the rest.
+     * <p>Every tab is BorderLayout: what you set at the top, what you read in
+     * the middle carrying the weight, what you do along the bottom. That is
+     * the shape SsaResultsWindow has too.
      *
-     * <p>Done here rather than in the designer because there is no NetBeans on
-     * this machine and hand-editing 196KB of generated layout across six tabs is
-     * how a week becomes a month. Setting a new layout discards the generated
+     * <p>Done here rather than in the designer because hand-editing 196KB of
+     * generated layout across six tabs is impractical. Setting a new layout discards the generated
      * one along with its groups; the components are the panel's children either
      * way, so they survive. No control is added, removed or reordered: this
      * moves them, and the sequence a study runs in is untouched.
@@ -377,34 +365,25 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * Observables, regrouped as well as relaid.
      *
-     * <p>The grouping was saying something false. Save Continuous trace, Save
-     * Discrete trace and the plot refresh interval each sat on the same
-     * baseline as one of the three runtime observable rows, which have nothing
-     * to do with them; proximity is the strongest grouping signal an interface
-     * has, and this one was pointing at the wrong things. They are three
-     * blocks now: what to plot while the run goes, what to write to file, and
-     * which observables file to use.
+     * <p>Three blocks: what to plot while the run goes, what to write to file,
+     * and which observables file to use. Save Continuous trace, Save Discrete
+     * trace and the plot refresh interval have nothing to do with the runtime
+     * observable rows, so they do not share a baseline with them; proximity is
+     * the strongest grouping signal an interface has.
      *
      * <p>jPanel7, the inline picker the wizard checkbox reveals, keeps its own
      * layout and takes the centre, so it has room when it is shown and costs
      * nothing while it is not.
      *
      * <p>The four recording checkboxes share one row. They are four independent
-     * toggles of equal weight, so the 2 x 2 they used to sit in was claiming a
-     * pairing that is not there, and the second row was far wider than the
-     * first. Fitting them on one line is what shortened the last label:
-     * "Save settings, comments and initialization data" measured 303px on its
-     * own and put the row at 779px, and {@code leftRow} is a FlowLayout, which
-     * wraps of its own accord once the row is wider than the panel. The wrap is
-     * not merely ugly. This panel sits in BorderLayout.NORTH, so its height is
-     * fixed at the one row GridBagLayout asked for, and whatever wraps onto a
-     * second line is drawn outside that height and clipped away entirely: below
-     * about 780px the fourth checkbox simply was not there. "Save initialization
-     * data" brings the row to 632px, under the 679px the Analysis tab's SSA row
-     * already needs and far under the 1,355px its own action bar does, so the
-     * row cannot be the thing that runs out of width first. Lengthening any of
-     * the four labels again is what would undo that, and the detail belongs in
-     * the tooltip, which is where it went.
+     * toggles of equal weight, so a 2 x 2 grid would claim a pairing that is
+     * not there. Keep their labels short: {@code leftRow} is a FlowLayout,
+     * which wraps once the row is wider than the panel, and this panel sits in
+     * BorderLayout.NORTH, so its height is fixed at the one row GridBagLayout
+     * asked for and whatever wraps onto a second line is clipped away
+     * entirely. At 632px the row is under the 679px the Analysis tab's SSA row
+     * needs and far under the 1,355px its own action bar does, so it is never
+     * the thing that runs out of width first. Detail belongs in the tooltips.
      */
     private void layoutObservablesTab() {
         JPanel settings = new JPanel(new GridBagLayout());
@@ -441,9 +420,8 @@ public class StepssUI extends javax.swing.JFrame {
     }
 
     /**
-     * Analysis, which already had section headings and is the tab the rest of
-     * this pass is trying to catch up with. It keeps them, and gains a bar per
-     * section instead of buttons wrapped two wide then three then one.
+     * Analysis: section headings, and a bar per section rather than buttons
+     * wrapped two wide then three then one.
      *
      * <p>Two actions are marked rather than one, against the rule the other
      * tabs follow. The tab carries two independent tools, and marking neither
@@ -638,12 +616,12 @@ public class StepssUI extends javax.swing.JFrame {
      * Fills the three runtime observable dropdowns from
      * {@link #OBSERVABLE_TYPES}.
      *
-     * <p>The dropdowns carry no model of their own in {@code StepssUI.form}
-     * any more, so this is the only thing that puts anything in them. Letting
-     * the form own the list stored the twelve labels three times over in the
-     * form and generated them three times into {@code initComponents()}, in a
-     * block a person is not supposed to edit, where the code that has to
-     * recognise those exact labels could not reach them.
+     * <p>The dropdowns carry no model of their own in {@code StepssUI.form},
+     * so this is the only thing that puts anything in them. A form-owned list
+     * would store the twelve labels three times over and generate them into
+     * {@code initComponents()}, a block a person is not supposed to edit,
+     * where the code that has to recognise those exact labels cannot reach
+     * them.
      *
      * <p>One array for the three models is safe: {@code DefaultComboBoxModel}
      * copies the items it is handed rather than keeping the array.
@@ -794,9 +772,8 @@ public class StepssUI extends javax.swing.JFrame {
     }
 
     /**
-     * Codegen's bar moves from the top of the tab to the bottom. It is the only
-     * one that sat above its console, and one tab disagreeing with three is the
-     * inconsistency this pass exists to remove.
+     * Codegen's bar sits at the bottom of the tab, below its console, as on
+     * every other tab.
      */
     private void layoutCodegenTab() {
         ActionBar.markPrimary(execCodegen);
@@ -826,13 +803,11 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * The file rows become a column that grows with the window, each row
      * numbered because the order they are read in is the order they are listed
-     * in, and that was previously legible only by counting.
+     * in.
      *
-     * <p>Row ten carries no Load File button. That is how it arrived: the form
-     * has fileData1 through fileData10 and loadData1 through loadData9, so the
-     * last row can only be typed into or opened in an editor. The gap is kept
-     * rather than filled, because filling it would mean inventing a handler and
-     * this pass does not add behaviour.
+     * <p>Row ten carries no Load File button: the form has fileData1 through
+     * fileData10 and loadData1 through loadData9, so the last row can only be
+     * typed into or opened in an editor.
      */
     private void layoutSystemDataTab() {
         JPanel rows = new JPanel(new GridBagLayout());
@@ -932,17 +907,14 @@ public class StepssUI extends javax.swing.JFrame {
     // flag and the three settings the user ticked a box for; see
     // preferences().
     //
-    // A rememberSession() used to sit here, writing the window geometry and
-    // the working directory down at exit and reading them back in the
-    // constructor. It is gone, and it should not come back as a convenience: a
-    // fresh window that has silently reopened on the last case's directory
+    // Do not restore the window geometry or the working directory at launch:
+    // a fresh window that has silently reopened on the last case's directory
     // reads as a case that is loaded. The title bar and the status bar both
     // name that directory, no data file row does, and every run then reads and
-    // writes inside a folder full of another study's output. That is how an
-    // analysis of one network came to be presented under the name of another;
-    // SsaArchive.clearPreviousRun is the half of it that happened after the
-    // engine had exited. A plain comment and not a doc comment, deliberately:
-    // there is no member here for it to document.
+    // writes inside a folder full of another study's output, so an analysis
+    // of one network can be presented under the name of another (see also
+    // SsaArchive.clearPreviousRun). A plain comment and not a doc comment,
+    // deliberately: there is no member here for it to document.
 
     /**
      * Points the window icon and the About drawing at the variant that matches
@@ -954,8 +926,8 @@ public class StepssUI extends javax.swing.JFrame {
         boolean dark = preferences().getBoolean(DARK_THEME_KEY, false);
         setIconImages(Branding.windowIcons(dark));
         aboutBox.setIconImages(Branding.windowIcons(dark));
-        // The lockup already carries the wordmark and the tagline, which is why
-        // the two labels that used to repeat them are gone from the form.
+        // The lockup carries the wordmark and the tagline, so the form has no
+        // labels repeating them.
         logo.setIcon(Branding.logo(dark));
     }
 
@@ -1004,12 +976,10 @@ public class StepssUI extends javax.swing.JFrame {
      * Gives the three console panes a monospaced font at the size the rest of
      * the interface is using.
      *
-     * <p>The simulation console was pinned to {@code Monospaced 12} in the
-     * form: a fixed pixel size that ignores the platform's text scale, so it
-     * came out small on a 4K panel and unreadable at 150%. Sizing it from the
-     * theme's own font means it follows whatever the user has set, and the
-     * other two panes, which had no font of their own, now match it rather
-     * than being proportionally spaced beside a monospaced one.
+     * <p>Sized from the theme's own font rather than a fixed
+     * {@code Monospaced 12}, which ignores the platform's text scale and comes
+     * out small on a 4K panel and unreadable at 150%. All three panes get it,
+     * so none is proportionally spaced beside a monospaced one.
      */
     private void styleConsoles() {
         java.awt.Font base = UIManager.getFont("defaultFont");
@@ -2739,16 +2709,6 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_showAboutBoxActionPerformed
 
     /**
-     * Writes the simulation command file, or returns why it could not be.
-     *
-     * <p>Returns null on success and a sentence on failure, rather than a
-     * boolean and a dialog of its own. It used to do both: show a dialog
-     * naming the specific problem, return false, and have the caller show a
-     * second dialog saying the command file was not created. Two boxes for one
-     * mistake, and the second one carried no information. The caller says it
-     * once now, in the banner.
-     */
-    /**
      * A path from one of the file fields, resolved the way the engine will.
      *
      * <p>The engine runs with {@code myTempDir} as its working directory (see
@@ -2765,6 +2725,13 @@ public class StepssUI extends javax.swing.JFrame {
         return named.isAbsolute() ? named : new File(myTempDir, path);
     }
 
+    /**
+     * Writes the simulation command file, or returns why it could not be.
+     *
+     * <p>Returns null on success and a sentence on failure, rather than a
+     * boolean and a dialog of its own, so the caller can say it once, in
+     * the banner, instead of two dialogs for one mistake.
+     */
     private String createCommandFile() {
         try {
             FileWriter ryt = new FileWriter(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "cmd.txt");
@@ -2941,12 +2908,9 @@ public class StepssUI extends javax.swing.JFrame {
      * equipment, so it is written whether the field is filled or not, and its
      * line is a fixed "RT RT".
      *
-     * <p>One method for what were three copies, one per row. They had already
-     * drifted: the second and third read the <em>first</em> row's name field
-     * for the two delta observables, so picking "Omega-delta of machine" on
-     * row two plotted whichever machine row one named, or wrote a bare keyword
-     * when row one was empty. Taking the field as an argument is what stops
-     * that happening again.
+     * <p>One method for all three rows, taking the row's own name field as an
+     * argument, so no row can read another row's field (picking "Omega-delta
+     * of machine" on row two must plot the machine row two names).
      */
     private String writeObservable(BufferedWriter out, JComboBox type, JTextField name) throws IOException {
         String label = String.valueOf(type.getSelectedItem());
@@ -3019,11 +2983,11 @@ public class StepssUI extends javax.swing.JFrame {
      * <p>Canonical and not textual, because Helios' own guard is textual and
      * therefore misses this. {@code cmd_diagram} compares the two strings it
      * was handed, so an absolute template and the relative output name slip
-     * past it and it overwrites the template with the annotated copy. Measured:
-     * a run given {@code /abs/dir/template.svg} in and {@code template.svg} out
-     * printed its usual success line, exited 0, and left the template holding
-     * the solved values with every placeholder gone. The user's source file was
-     * destroyed. This check is what stops that, so it is not belt and braces.
+     * past it and it overwrites the template with the annotated copy: a run
+     * given {@code /abs/dir/template.svg} in and {@code template.svg} out
+     * prints its usual success line, exits 0, and leaves the template holding
+     * the solved values with every placeholder gone. This check is what stops
+     * that, so it is not belt and braces.
      *
      * <p>Falls back to the absolute paths when either cannot be canonicalised.
      * That direction is the safe one only because the output name is fixed and
@@ -3043,11 +3007,8 @@ public class StepssUI extends javax.swing.JFrame {
      * Writes the power-flow command file, or returns why it could not be.
      *
      * <p>Returns null on success and a sentence on failure, rather than a
-     * boolean and a dialog of its own. It used to do both: show a dialog
-     * naming the specific problem, return false, and have the caller show a
-     * second dialog saying the command file was not created. Two boxes for one
-     * mistake, and the second one carried no information. The caller says it
-     * once now, in the banner.
+     * boolean and a dialog of its own, so the caller can say it once, in
+     * the banner, instead of two dialogs for one mistake.
      */
     private String createPFCCommandFile() {
         try {
@@ -3156,11 +3117,8 @@ public class StepssUI extends javax.swing.JFrame {
      * Writes the Codegen command file, or returns why it could not be.
      *
      * <p>Returns null on success and a sentence on failure, rather than a
-     * boolean and a dialog of its own. It used to do both: show a dialog
-     * naming the specific problem, return false, and have the caller show a
-     * second dialog saying the command file was not created. Two boxes for one
-     * mistake, and the second one carried no information. The caller says it
-     * once now, in the banner.
+     * boolean and a dialog of its own, so the caller can say it once, in
+     * the banner, instead of two dialogs for one mistake.
      */
     private String createCGCommandFile() {
         try {
@@ -3212,13 +3170,11 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * Writes the current case to a {@code .cfg} the user chooses.
      *
-     * <p>No {@code fileData10.setText("")} here, and none anywhere in this
-     * path. It used to run before the chooser's return value was checked, so
-     * merely opening Save configuration and pressing Cancel emptied data row
-     * ten, which is the row Add Helios results to data fills with
-     * in_volt_trfo.dat. The next run then wrote a valid cmd.txt with the
-     * power-flow initialisation file silently missing from it. Saving reads
-     * the form and never writes to it.
+     * <p>Saving reads the form and never writes to it. Data row ten in
+     * particular is the row Add Helios results to data fills with
+     * in_volt_trfo.dat; clearing it here, even on Cancel, would make the next
+     * run write a valid cmd.txt with the power-flow initialisation file
+     * silently missing from it.
      */
     private void saveConfigMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveConfigMenuItemActionPerformed
         Scenario scenario = scenarioBinding.read();
@@ -3279,11 +3235,7 @@ public class StepssUI extends javax.swing.JFrame {
      * cannot interpret at all - one from before the format existed, one from a
      * newer STEPSS - is refused in a dialog naming the reason; anything
      * smaller, such as a key nobody knows or a file the scenario names that is
-     * no longer there, is applied as far as it can be and then listed. The
-     * handler this replaces reported neither: it caught IOException alone,
-     * while its own {@code new Integer(properties.getProperty(name))} threw
-     * NumberFormatException on a missing key and IllegalArgumentException on a
-     * stale index.
+     * not there, is applied as far as it can be and then listed.
      */
     private void loadConfigMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loadConfigMenuItemActionPerformed
         fileChooser.setSelectedFile(new File(""));
@@ -3307,13 +3259,11 @@ public class StepssUI extends javax.swing.JFrame {
         java.util.List<String> problems = new ArrayList<>(loaded.problems());
         problems.addAll(scenarioBinding.apply(loaded.scenario()));
         // Show observable dialog is deliberately not touched here, because it is
-        // no longer in the file. It used to be, and restoring it was never worth
-        // what it cost: the dialog's eight picker lists are session state that
-        // no .cfg has ever carried, so a case saved with the dialog in use came
-        // back ticked over eight empty lists, and the load had to add a warning
-        // saying so or the next run would write a customObs.txt of blank lines
-        // and plot nothing. A tick the user set themselves, over lists they can
-        // see, is the honest state to leave the tab in.
+        // not in the file. The dialog's eight picker lists are session state
+        // that no .cfg carries, so restoring the tick would leave it set over
+        // eight empty lists, and the next run would write a customObs.txt of
+        // blank lines and plot nothing. A tick the user set themselves, over
+        // lists they can see, is the honest state to leave the tab in.
         if (problems.isEmpty()) {
             banner.confirm(file.getName() + " loaded.");
             return;
@@ -3496,21 +3446,13 @@ public class StepssUI extends javax.swing.JFrame {
      * working directory.
      *
      * <p>Through {@link my.stepss.config.ScenarioFile}, exactly as File &gt;
-     * Load configuration reads any other {@code .cfg}. This method used to
-     * GENERATE the configuration instead, filling each slot from a filename in
-     * the descriptor, because the {@code sim.cfg} the example repositories
-     * shipped were pre-rewrite files of absolute paths from whoever last saved
-     * them ({@code fileData1=C:\Users\tvanc\...}) and named nothing on a
-     * user's machine.
-     *
-     * <p>What changed is upstream, not here: each example now ships a scenario
-     * file in the current format, whose paths are stored relative to its own
-     * folder and resolved against wherever that folder was extracted. That is
-     * the property {@link my.stepss.config.ScenarioPaths} exists for, and it
-     * makes generating a second answer to a question the shipped file already
-     * answers. One consequence is worth stating: an example that opens wrong is
-     * now a scenario file that is wrong, in the repository that owns the case,
-     * where it can be fixed once for the Python interface and the GUI alike.
+     * Load configuration reads any other {@code .cfg}. Each example ships a
+     * scenario file whose paths are stored relative to its own folder and
+     * resolved against wherever that folder was extracted, which is the
+     * property {@link my.stepss.config.ScenarioPaths} exists for. So an
+     * example that opens wrong is a scenario file that is wrong, in the
+     * repository that owns the case, where it is fixed once for the Python
+     * interface and the GUI alike; do not generate the configuration here.
      *
      * <p>Problems are reported rather than fatal, the same way a hand-loaded
      * configuration reports them. A payload cannot normally produce any -
@@ -3644,11 +3586,11 @@ public class StepssUI extends javax.swing.JFrame {
 
     private void showChangeLogButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showChangeLogButtonActionPerformed
         // The releases page rather than stepss.sps-lab.org/changelog.txt: that
-        // file is the RAMSES changelog (it mirrors SPS-L/stepss-ramses), so it
-        // described the bundled engine and never this application. The release
+        // file is the RAMSES changelog (it mirrors SPS-L/stepss-ramses) and
+        // describes the bundled engine, not this application. The release
         // notes composed by tools/ci/release.py are this repo's changelog, and
         // they embed each bumped component's upstream notes, so the RAMSES
-        // history the old file carried is still reachable from here.
+        // history is reachable from here too.
         PlatformLauncher.openUrl(RELEASES_URL);
     }//GEN-LAST:event_showChangeLogButtonActionPerformed
 
@@ -3686,13 +3628,12 @@ public class StepssUI extends javax.swing.JFrame {
      * through a JLabel, so the one thing the user needs here - the address, to
      * paste somewhere themselves - would be the one thing they cannot select.
      * The read-only text field can be, and the Copy button spares them having
-     * to. Both beat the previous behaviour, which was for the menu item to do
-     * nothing at all and say nothing about why.
+     * to.
      *
      * <p>{@code cause} is shown as well rather than logged: the failure that
-     * matters happens on machines whose owner never sees a console, which is
-     * how a Windows report of "the page does not open" reached us with nothing
-     * to go on (issue #18).
+     * matters happens on machines whose owner never sees a console, so a
+     * report of "the page does not open" otherwise arrives with nothing to go
+     * on.
      *
      * @param url   the address that could not be opened
      * @param cause what the last attempt failed with; may be null
@@ -3726,11 +3667,11 @@ public class StepssUI extends javax.swing.JFrame {
 
     private void checkUpdateButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_checkUpdateButtonActionPerformed
         try {
-            // stepss.sps-lab.org/version.txt carried the RAMSES version, so the
-            // check answered a question about the bundled engine rather than
-            // about this application. The releases page is the same source
-            // Help->Changelog now opens, so the version offered here and the
-            // notes describing it can no longer disagree.
+            // Not stepss.sps-lab.org/version.txt, which carries the RAMSES
+            // version and so answers a question about the bundled engine
+            // rather than about this application. The releases page is the
+            // same source Help->Changelog opens, so the version offered here
+            // and the notes describing it cannot disagree.
             //
             // The request itself lives in UpdateCheck, which the startup check
             // uses too, so the two cannot drift apart over what they ask for or
@@ -3895,7 +3836,7 @@ public class StepssUI extends javax.swing.JFrame {
         // results files itself, so nothing external is invoked.
         //
         // The .dst is generated rather than copied from a bundled resource,
-        // because the basename is now the user's to choose: the EIG argument
+        // because the basename is the user's to choose: the EIG argument
         // names all three output files, so a per-run basename is what lets
         // several runs share one directory.
         try {
@@ -3943,11 +3884,7 @@ public class StepssUI extends javax.swing.JFrame {
             }
 
             // The record carries a basename and a time and nothing else,
-            // which every engine reads: the current one because that is the
-            // whole grammar, and an older one because it is the two-argument
-            // form it always accepted. So there is no capability gate here
-            // any more, and no version of the engine that this can be wrong
-            // for.
+            // which every engine reads, so there is no capability gate here.
             File dstFile = new File(myTempDir.getAbsolutePath()
                     + System.getProperty("file.separator") + base + "Eig.dst");
             String dstText = my.stepss.ssa.SsaDisturbance.text(base, analysisTime);
@@ -3971,7 +3908,7 @@ public class StepssUI extends javax.swing.JFrame {
             // Refused rather than written, for the reason the diagram template
             // check in createPFCCommandFile gives: a loaded data file of this
             // name is the user's, and writing over it would destroy it
-            // silently, the run continuing on the two records that replaced
+            // silently, the run continuing on the two records written over
             // their case.
             for (JTextField s : dataFileList) {
                 if (!s.getText().isEmpty()
@@ -4027,10 +3964,10 @@ public class StepssUI extends javax.swing.JFrame {
             } finally {
                 // In a finally because all three outlive this handler if they
                 // are not put back: the disturbance field is the user's, and
-                // the other two decide what the *next* command file says. The
-                // ssa flag used to be cleared inside runSimulation instead,
-                // which left it set on every path that returns before the
-                // engine is launched, and the next ordinary run then had its
+                // the other two decide what the *next* command file says.
+                // Clearing the ssa flag inside runSimulation instead would
+                // leave it set on every path that returns before the engine
+                // is launched, and the next ordinary run would have its
                 // observables silently suppressed.
                 fileDist.setText(tmpString);
                 ssaSettings = null;
@@ -4094,7 +4031,7 @@ public class StepssUI extends javax.swing.JFrame {
 
             // Opened from wherever the files actually are. With no results
             // directory set they stay in the tool directory, and the window
-            // header names that path, so a successful run can no longer look
+            // header names that path, so a successful run cannot look
             // identical to a no-op.
             // The Jacobian stays where the run wrote it. Only the results are
             // copied out automatically, because the Jacobian is large and most
@@ -4518,8 +4455,7 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * Writes the replay file and starts the non-interactive {@code -t} run.
      *
-     * <p>The output base is per-extraction rather than the fixed
-     * {@code tempGnupOut} it used to be, because several extractions can now
+     * <p>The output base is per-extraction, because several extractions can
      * stay open in their own windows at once and each needs files the next
      * extraction will not overwrite. Saving the gnuplot pair is a window
      * action rather than a tab-bar one for the same reason: each window knows
@@ -4576,9 +4512,8 @@ public class StepssUI extends javax.swing.JFrame {
                             runDyngraphButton.setEnabled(true);
                             // Reported before either branch, so the console
                             // carries what DYNGRAPH said whichever way the run
-                            // went. Success used to be silent everywhere; it
-                            // still opens the window without a dialog, but it
-                            // no longer leaves nothing behind.
+                            // went. Success opens the window without a dialog,
+                            // but still leaves a trace in the console.
                             analysisMessage(stderr);
                             if (exitCode == 0) {
                                 openCurveWindow(outputBase, selections);
@@ -4961,15 +4896,13 @@ public class StepssUI extends javax.swing.JFrame {
         simulExecutor = new DefaultExecutor();
         simulExecutor.setExitValue(1);
         ShutdownHookProcessDestroyer processDestroyer = new ShutdownHookProcessDestroyer();
-        // On every run, small-signal included. A small-signal run used to be
-        // launched with no stream handler at all, which does not discard the
-        // engine's output so much as hide it: Commons Exec then falls back to
-        // the JVM's own stdout, which a windowed application has no view of.
-        // The engine has no log file to fall back on either -- run as an
-        // executable it writes to the terminal (ramses.f90 sets log to
-        // OUTPUT_UNIT; only the C API takes a file) -- so the reason a refused
-        // analysis gives for refusing was reaching nowhere at all, while the
-        // dialog told the user to go and read it.
+        // On every run, small-signal included. A run launched with no stream
+        // handler does not discard the engine's output so much as hide it:
+        // Commons Exec then falls back to the JVM's own stdout, which a
+        // windowed application has no view of. The engine has no log file to
+        // fall back on either -- run as an executable it writes to the
+        // terminal (ramses.f90 sets log to OUTPUT_UNIT; only the C API takes a
+        // file) -- so the reason a refused analysis gives would reach nowhere.
         //
         // Safe from the EIG button, which blocks the event thread in waitFor()
         // until the engine exits: the sink marshals its appends with
@@ -5068,18 +5001,9 @@ public class StepssUI extends javax.swing.JFrame {
             @Override
             public void run() {
                 try {
-                    // The process itself, not a sentinel file. This used to
-                    // sleep two seconds and then wait for .lock_RAMSES to
-                    // disappear, but the engine no longer writes that file
-                    // (.lock_RAMSES is not in the binary at all), so the wait
-                    // always fell through at
-                    // exactly 2.000s whatever the engine was doing. Anything
-                    // still being written after that was lost: on the Nordic
-                    // example the run-time window froze at 90713 bytes of a
-                    // temp_display.cur that reached 240092, drawing t up to
-                    // 62.4s of a run that went to 165.4s, and "Simulation
-                    // finished" appeared while the engine was still going.
-                    // waitFor() returns when the child has exited and its
+                    // The process itself, not a sentinel file: the engine
+                    // writes no lock file, so the only reliable signal that
+                    // its output is complete is its exit. waitFor() returns when the child has exited and its
                     // output pumps have been joined, so the file on disk is
                     // complete and closed before anything below reads it.
                     if (launched) {
@@ -5102,7 +5026,7 @@ public class StepssUI extends javax.swing.JFrame {
                 //
                 // myCurves, not the liveCurves field. This thread belongs to one
                 // run and must finish that run's window even if another run has
-                // since replaced the field.
+                // replaced the field in the meantime.
                 if (myCurves != null) {
                     myCurves.finish();
                 }
@@ -5111,10 +5035,10 @@ public class StepssUI extends javax.swing.JFrame {
                 // have always been made from here, which mostly worked and
                 // was never right.
                 SwingUtilities.invokeLater(() -> {
-                    // The exit value used to be ignored, so a run the engine
+                    // The exit value decides the message: a run the engine
                     // stopped early (a voltage guard, a divergence, a numerical
-                    // failure) said "Simulation finished" like one that reached
-                    // STOP. The console text is read here, on the EDT, after
+                    // failure) must not say "Simulation finished" like one that
+                    // reached STOP. The console text is read here, on the EDT, after
                     // the sink's queued appends: waitFor() joined the pumps
                     // first, so every line of this run is already queued ahead.
                     if (timeDomain) {
@@ -5499,14 +5423,13 @@ public class StepssUI extends javax.swing.JFrame {
         CommandLine command;
         fileData10.setText("");
 
-        // No loadOutputActionPerformed / savedOutputBool here. That pair was
-        // pasted from runSimulationActionPerformed, where it belongs: both act
-        // on the Dynamic Simulation console and its output.trace backup, which
-        // a power-flow run has nothing to do with. It meant pressing Run power
-        // flow rewrote output.trace with the simulation console's text, and,
-        // once the user had loaded a trace, silently refilled the simulation
-        // console from the old run on a tab they were not looking at. This
-        // tab's own reset is clearPFCOutputActionPerformed, below.
+        // No loadOutputActionPerformed / savedOutputBool here. That pair
+        // belongs to runSimulationActionPerformed: both act on the Dynamic
+        // Simulation console and its output.trace backup, which a power-flow
+        // run has nothing to do with. Called here, Run power flow would
+        // rewrite output.trace with the simulation console's text and refill
+        // that console on a tab the user is not looking at. This tab's own
+        // reset is clearPFCOutputActionPerformed, below.
 
         // helios exits 0 even when it fails to converge, and can abort before
         // its final VT export; without this, a leftover .res/.dat file from
@@ -5634,7 +5557,7 @@ public class StepssUI extends javax.swing.JFrame {
      * (../stepss-helios/README.md, docs/tui-guide.md#exit-status,
      * docs/api-reference.md#shared-status-contract-api-and-cli):
      * <ul>
-     * <li>0 (converged): silent, exactly as before the contract existed.</li>
+     * <li>0 (converged): silent.</li>
      * <li>2 (did not converge): a prominent warning, since helios still
      * exported result files and the GUI will display them, but they are not a
      * valid solution.</li>
@@ -5642,10 +5565,8 @@ public class StepssUI extends javax.swing.JFrame {
      * at all.</li>
      * <li>anything else: a generic failure naming the exit value.</li>
      * </ul>
-     * The pinned helios v1.2.0 predates this contract: it always exits 0 and
-     * never writes the status line, so this method is a no-op with it, and
-     * starts reporting the moment a contract-implementing release is pinned,
-     * with no further code change.
+     * A helios that always exits 0 and never writes the status line makes
+     * this method a no-op.
      * <p>
      * Called off the EDT (from the completion thread above); every dialog is
      * dispatched with {@code invokeLater}, following the pattern used by the
@@ -5781,14 +5702,14 @@ public class StepssUI extends javax.swing.JFrame {
      *
      * <p>The decision itself lives in {@link HeliosOutcome}, because the
      * diagram window's banner has to say the same thing and two copies would
-     * agree only until one of them was edited. This method is now the dialog
-     * rendering of that decision, and keeps its signature and its contract.
+     * agree only until one of them was edited. This method is the dialog
+     * rendering of that decision.
      *
      * @param exitValue the process exit value ({@link DefaultExecuteResultHandler#getExitValue()})
      * @param heliosStderrText the run's captured stderr, searched for the
      * {@code helios: status: ...} line
      * @return the dialog to show, or {@code null} for exit 0 (converged:
-     * show nothing, exactly as before this contract existed)
+     * show nothing)
      */
     static HeliosStatusDialog describeHeliosExit(int exitValue, String heliosStderrText) {
         HeliosOutcome outcome = HeliosOutcome.of(exitValue, heliosStderrText);
@@ -5821,24 +5742,14 @@ public class StepssUI extends javax.swing.JFrame {
     // each clear pfcPane and fill it from one of helios' .res exports. None of
     // them backs the pane up first, and none of them should.
     //
-    // Four of them used to open output.trace and write pfcPane into it, pasted from
-    // the Dynamic Simulation console's own save-and-restore where the same block
-    // belongs. output.trace is that console's file: loadOutputActionPerformed is
-    // the only thing that reads it, savedOutputBool is the only thing that says
-    // whether it is current, and clearSimulOutput lists it as a file it owns.
-    // Nothing on this tab ever read it back, so the copy served no purpose here
-    // and each press overwrote the last one anyway.
-    //
-    // What kept that harmless was the one line the paste dropped: these five
-    // never set savedOutputBool, so the flag stayed false, and a false flag is
-    // what lets the simulation console overwrite the file with its own text
-    // before ever reading it. Adding `savedOutputBool = true` here to make the
-    // five consistent with their seven siblings looks like an obvious tidy-up
-    // and is the bug: it would leave power-flow text in output.trace with the
-    // flag claiming it is the simulation console's, and the next Load output
-    // would print helios' log into the simulation pane. Deleting the blocks is
-    // what removes that, so do not put them back. loadOutput.setEnabled came
-    // from the same paste and is gone from this tab for the same reason.
+    // output.trace is the Dynamic Simulation console's file:
+    // loadOutputActionPerformed is the only thing that reads it,
+    // savedOutputBool is the only thing that says whether it is current, and
+    // clearSimulOutput lists it as a file it owns. So these five neither write
+    // pfcPane into it nor set savedOutputBool: power-flow text in output.trace
+    // with the flag claiming it is the simulation console's would make the
+    // next Load output print helios' log into the simulation pane. For the
+    // same reason this tab does not touch loadOutput.setEnabled.
     //
     // The six .res files survive in myTempDir until the next run, so every
     // table here can be shown again at will. Only helios' run log is lost when
@@ -6120,19 +6031,14 @@ public class StepssUI extends javax.swing.JFrame {
     };
     simulExecutor = new DefaultExecutor();
     // CODEGEN's success exit code is 0, so that is what this executor must
-    // treat as success; this was the same inverted-exit-value mistake already
-    // fixed for the helios power-flow run (see runPFActionPerformed), just
-    // missed here. With setExitValue(1) a genuinely successful CODEGEN run
-    // (exit 0) dispatched to onProcessFailed instead of onProcessComplete,
-    // so Compile could never be enabled by any reachable call site - the
-    // whole feature was unreachable from a fresh launch.
+    // treat as success, as for the helios power-flow run (see
+    // runPFActionPerformed). With setExitValue(1) a successful CODEGEN run
+    // (exit 0) would dispatch to onProcessFailed instead of
+    // onProcessComplete, and Compile could never be enabled.
     //
-    // Not every executor in this class is set to 0: runSimulationActionPerformed
-    // still uses setExitValue(1). That is pre-existing and deliberately left
-    // alone - the only thing done with that handler is waitFor(), so nothing
-    // there reads the complete/failed dispatch this value decides. Do not
-    // "correct" it on the strength of this comment; it would be a behaviour
-    // change to an unrelated path with no defect behind it.
+    // runSimulationActionPerformed uses setExitValue(1), and that is
+    // harmless: the only thing done with that handler is waitFor(), so
+    // nothing there reads the complete/failed dispatch this value decides.
     simulExecutor.setExitValue(0);
     ShutdownHookProcessDestroyer processDestroyer = new ShutdownHookProcessDestroyer();
     PumpStreamHandler streamHandler = new PumpStreamHandler(outputstreamCG, outputstreamCGErr);
@@ -6585,9 +6491,8 @@ public class StepssUI extends javax.swing.JFrame {
                             // StepssUI built by anything other than this main
                             // still gets one.
                             frame.setVisible(true);
-                            // Always, on every launch. The window used to come
-                            // back wherever the last session left it, which is
-                            // part of the memory this build no longer keeps.
+                            // Always, on every launch: no window geometry is
+                            // remembered between sessions.
                             frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
                         } finally {
                             shown.countDown();
@@ -6641,22 +6546,16 @@ public class StepssUI extends javax.swing.JFrame {
      * directory, not the files that were loaded. A launch starts with an
      * empty window and no working directory.
      *
-     * <p>The name is a literal, not {@code getClass().getName()}, which is
-     * what it used to be. That tied the node to the class name, so renaming
-     * the package moved every user's settings out from under them. A
-     * stored-preferences key is a compatibility surface and has no business
-     * following a refactor on its own.
+     * <p>The name is a literal, not {@code getClass().getName()}, which would
+     * tie the node to the class name, so renaming the package would move every
+     * user's settings out from under them. A stored-preferences key is a
+     * compatibility surface and has no business following a refactor on its
+     * own.
      *
-     * <p>Nothing is carried across from the {@code my.ramses.RamsesUI} node
-     * the package rename in v3.74.7 left behind, and nothing converts the
-     * first-run flag from the empty-string key it used before that. A
-     * {@code PreferenceMigration} class did both, and deleting it is a
-     * deliberate clean break rather than an oversight: an installation older
-     * than v3.74.7 starts as a fresh one, in the default theme, with no
-     * remembered settings and the licence to accept again. Do not reintroduce
-     * it. Its third job, dropping the seven session keys those installations
-     * carry, went with it; nothing reads them, so they sit inert in the old
-     * node and nothing brings them back.
+     * <p>Nothing is read from the older {@code my.ramses.RamsesUI} node, by
+     * design: an installation that only has that node starts as a fresh one,
+     * in the default theme, with the licence to accept again. Do not add a
+     * migration from it.
      */
     static Preferences preferences() {
         if (cachedNode == null) {
@@ -6721,10 +6620,10 @@ public class StepssUI extends javax.swing.JFrame {
      * Installs FlatLaf and the handful of metrics the stock theme does not get
      * right for this application.
      *
-     * <p>What this replaced was {@code getSystemLookAndFeelClassName()}, which
-     * on Linux resolves to the GTK peer. That peer is unmaintained in OpenJDK,
-     * ignores the desktop's dark preference, and rendered sibling combo boxes
-     * at two different heights on the Observables tab. FlatLaf renders the same
+     * <p>Not {@code getSystemLookAndFeelClassName()}, which on Linux resolves
+     * to the GTK peer. That peer is unmaintained in OpenJDK, ignores the
+     * desktop's dark preference, and renders sibling combo boxes at two
+     * different heights on the Observables tab. FlatLaf renders the same
      * way on all three platforms, scales on HiDPI, and has a dark theme.
      *
      * <p>Order matters and is the one trap here: the {@code UIManager.put}
@@ -6733,7 +6632,7 @@ public class StepssUI extends javax.swing.JFrame {
      * components read these values once. Called again by the Tools menu toggle,
      * which is why the puts live here rather than inline in {@code main}.
      *
-     * <p>Falls back to the previous behaviour if FlatLaf cannot be installed
+     * <p>Falls back to the system look and feel if FlatLaf cannot be installed
      * for any reason, so a broken theme can never be what stops the engine from
      * being usable.
      */
@@ -6782,18 +6681,6 @@ public class StepssUI extends javax.swing.JFrame {
     private File toolDir = null;
     private File myTempDir = null;
     /**
-     * Where the last successful analysis left its files, and what it was.
-     * Held so <i>Save dynamic Jacobian</i> archives the matrix that analysis
-     * reduced and the results it produced, rather than whatever happens to be
-     * on disk now, and null until an analysis has succeeded, which is what
-     * keeps that button disabled.
-     *
-     * <p>The manifest is built when the run finishes rather than when the
-     * button is pressed, for the same reason: by then the user may have
-     * changed the parameter fields, or adopted a different engine, and an
-     * archive recording those would be describing a run that never happened.
-     */
-    /**
      * Where this session has been putting extracted examples, so a second one
      * lands beside the first rather than inside it: opening an example moves
      * the working directory into that example, which would otherwise make
@@ -6804,6 +6691,18 @@ public class StepssUI extends javax.swing.JFrame {
      */
     private File examplesDir = null;
 
+    /**
+     * Where the last successful analysis left its files, and what it was.
+     * Held so <i>Save dynamic Jacobian</i> archives the matrix that analysis
+     * reduced and the results it produced, rather than whatever happens to be
+     * on disk now, and null until an analysis has succeeded, which is what
+     * keeps that button disabled.
+     *
+     * <p>The manifest is built when the run finishes rather than when the
+     * button is pressed, for the same reason: by then the user may have
+     * adopted a different engine, and an archive recording that would be
+     * describing a run that never happened.
+     */
     private File lastRunDir = null;
     private my.stepss.ssa.SsaArchive.Manifest lastRunManifest = null;
     private File selWorkDir = null;
@@ -6814,10 +6713,9 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * The output base of the most recent extraction.
      *
-     * <p>Was a constant while one extraction at a time existed. Each extraction
-     * now keeps its own files so several windows can stay open, and saving the
-     * gnuplot pair moved into the window that owns them, so nothing reads this
-     * to decide which files to write any more.
+     * <p>Each extraction keeps its own files so several windows can stay open,
+     * and saving the gnuplot pair belongs to the window that owns them, so
+     * nothing reads this to decide which files to write.
      */
     private File lastExtractionBase;
 
@@ -7124,10 +7022,10 @@ public class StepssUI extends javax.swing.JFrame {
      *
      * <p>{@code initRamses()} runs again on every working-directory change, and
      * unconditionally resetting {@code ramsesExec} to the bundled engine there
-     * silently un-adopted a compiled simulator while the Codegen pane still
-     * read "Simulations will now run on this custom simulator" and <i>Save
-     * executable</i> stayed enabled - so the user simulated on the bundled
-     * engine believing it was theirs. The kit lives under the tool directory,
+     * would silently un-adopt a compiled simulator while the Codegen pane
+     * still reads "Simulations will now run on this custom simulator" and
+     * <i>Save executable</i> stays enabled - so the user would simulate on the
+     * bundled engine believing it was theirs. The kit lives under the tool directory,
      * not the working directory, and {@code extractAll()} skips the lazy
      * uramses kit, so the built executable genuinely survives the change; the
      * {@code isFile()} test is what keeps this honest if it ever does not.
@@ -7179,17 +7077,15 @@ public class StepssUI extends javax.swing.JFrame {
     }
 
     /**
-     * Enables the two small-signal parameter fields only if the engine now in
-     * use accepts them, and says so either way.
+     * Reads the version of the engine in use, names it in the status bar, and
+     * warns on the Analysis tab when its small-signal results are a format
+     * this build cannot read.
      *
      * <p>Called from {@code initRamses()} after {@code ramsesExec} is
      * resolved, so it re-evaluates whenever the engine changes: on every
      * working-directory change, and after a Codegen build is adopted. That is
      * the whole point of reading the engine rather than the pinned version,
      * since an adopted build can be older than the bundled payload.
-     *
-     * <p>The fields ship disabled from the generated block, so this only ever
-     * has to turn them on, and {@code StepssUI.form} needs no change.
      */
     private void applyEngineCapabilities() {
         double version = my.stepss.ssa.EngineVersion.parseBanner(engineBanner());
@@ -7199,24 +7095,23 @@ public class StepssUI extends javax.swing.JFrame {
 
         // Which engine is actually answering, in the status bar. It is not
         // always the bundled one: a compiled simulator is adopted when this
-        // session has built one, and until now nothing in the window said so
-        // except a line of Codegen console output that scrolls away.
+        // session has built one, and otherwise nothing in the window would say
+        // so except a line of Codegen console output that scrolls away.
         boolean custom = ramsesExec != null && !ramsesExec.equals(toolchain.ramses());
         statusBar.setEngine((custom ? "Custom engine" : "RAMSES")
                 + (version > 0
                 ? " " + String.format(java.util.Locale.ROOT, "%.2f", version) : ""));
 
-        // Nothing on this tab is a threshold any more. EIG takes a basename
-        // and a time, and every threshold a reader turns lives in the results
+        // Nothing on this tab is a threshold. EIG takes a basename and a
+        // time, and every threshold a reader turns lives in the results
         // window, where turning one re-filters what is already on screen
         // instead of requiring the case to be run again.
         //
-        // An engine older than the format change still runs every other kind
-        // of study, and the EIG record is accepted unchanged, but it writes v1
-        // results and this build refuses those rather than guessing at a
-        // column that moved. So the note is now a warning that the analysis
-        // will produce something unreadable, said before the run rather than
-        // after it.
+        // An engine that writes v1 results still runs every other kind of
+        // study, and the EIG record is accepted unchanged, but this build
+        // refuses v1 results rather than guessing at a column that moved. So
+        // the note is a warning that the analysis will produce something
+        // unreadable, said before the run rather than after it.
         ssaEngineNote.setVisible(!resultsCarryEveryMode);
         if (!resultsCarryEveryMode) {
             // Naming the version read, rather than repeating a fixed sentence,

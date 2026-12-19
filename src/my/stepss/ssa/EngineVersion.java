@@ -15,13 +15,13 @@ import java.util.regex.Pattern;
  * <p>What it decides is whether the engine's small-signal results can be read
  * at all. From {@link #READABLE_SSA_SINCE} the analysis writes v2 files:
  * participation factors and a mode shape for every mode, with the filtering
- * left to whoever reads them. Before it the engine wrote v1, filtering by a
+ * left to whoever reads them. An older engine writes v1, filtered by a
  * real_limit fixed on the EIG record. v1 is refused rather than read, so this
  * gates the run with a warning instead of letting it finish and fail to open.
  *
- * <p>The record itself needs no check. It is a basename and a time, which is
- * the whole grammar now and was the two-argument form every older engine
- * accepted, so what this class gates is the reading and never the writing.
+ * <p>The record itself needs no check. It is a basename and a time, a form
+ * every engine accepts, so what this class gates is the reading and never the
+ * writing.
  *
  * <p>Deliberately pure: it parses text and compares numbers, and never runs
  * anything. Obtaining the banner needs a process and so lives in the UI, which

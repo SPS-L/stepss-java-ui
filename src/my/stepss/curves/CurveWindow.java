@@ -97,17 +97,13 @@ public final class CurveWindow extends JFrame {
     /**
      * Copies this window's own {@code .cur} and {@code .plt} to a chosen name.
      *
-     * <p>Per window, not per session, which is the whole reason it lives here.
-     * The Analysis tab used to carry this action and act on whichever
-     * extraction was most recent, so opening an older window and pressing Save
-     * wrote the newest extraction's data under the older one's chosen name.
-     * A window knows its own {@code .cur}, because it parsed it, so there is
-     * nothing to get wrong.
+     * <p>Per window, not per session, which is the whole reason it lives here:
+     * a session-wide action would act on whichever extraction was most recent
+     * and write it under an older window's chosen name. A window knows its own
+     * {@code .cur}, because it parsed it, so there is nothing to get wrong.
      *
-     * <p>Neither original is modified or removed. The previous implementation
-     * rewrote the source {@code .plt} in place before copying it and then
-     * deleted the source {@code .cur}, so a second save of the same extraction
-     * wrote a {@code .plt} pointing at a {@code .cur} that no longer existed.
+     * <p>Neither original is modified or removed, so a second save of the same
+     * extraction still finds both.
      */
     private void saveGnuplotPair() {
         File cur = data.source;

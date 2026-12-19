@@ -100,7 +100,7 @@ final class LicenseDialog {
         body.setEditable(false);
         body.setCaretPosition(0);
         // Horizontal NEVER, not ALWAYS: the licence is soft-wrapped prose, so
-        // the bar this used to show could never scroll anything.
+        // a horizontal bar could never scroll anything.
         JScrollPane scroll = new JScrollPane(body,
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);

@@ -24,10 +24,8 @@ import javax.swing.JPanel;
  *
  * <p>A simple mode with no entries is a second case. The engine writes a mode
  * shape for every mode, so an absence means the file is missing or
- * incomplete, and that is the only explanation offered. There used to be a
- * second, naming the real_limit a v1 engine filtered by; v1 results are no
- * longer read at all, so the flag that distinguished the two is gone and
- * naming real_limit would now invent a cause.
+ * incomplete, and that is the only explanation offered. v1 results, where
+ * a real_limit could also explain it, are refused before they reach here.
  * &lt;base&gt;_ms.dat is optional to {@link SsaResults#load}, and
  * the copy-out in StepssUI copies only the files that exist, so the missing
  * case is reachable on either version. The no-selection state, reached

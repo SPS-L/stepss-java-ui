@@ -44,11 +44,10 @@ import javax.swing.JPanel;
  * across the axis labels.
  *
  * <p>A mode is marked by the one circle it already has, drawn crimson when it
- * is unstable. Both facts used to add a glyph instead: a crimson cross over an
- * unstable mode's circle, and a second, larger circle around the selected
- * one, so the markers doubled up in exactly the part of the plot worth reading
- * closely, near the boundary. The notebook's cell 20 lost its cross in the
- * same pass, so the two still show a mode the same way.
+ * is unstable. No extra glyph is added for either fact, because a cross or a
+ * second circle would double the markers up in exactly the part of the plot
+ * worth reading closely, near the boundary. The notebook's cell 20 marks a
+ * mode the same way, and the two must stay in step.
  */
 public final class SplanePanel extends JPanel {
 
@@ -368,11 +367,10 @@ public final class SplanePanel extends JPanel {
                     width, height);
         }
         // Both axes start at 0, so the fitted window always contains the
-        // ORIGIN and not merely the stability boundary. Re has always done
-        // this, because Re = 0 is what every reading of this plot is made
-        // against. Im now does it too, and the reason is the damping ray: it
-        // radiates from the origin, so a window fitted to the modes alone cut
-        // the apex off and left a near-vertical stub floating beside the
+        // ORIGIN and not merely the stability boundary. For Re, because
+        // Re = 0 is what every reading of this plot is made against. For Im,
+        // because of the damping ray: it radiates from the origin, so a window
+        // fitted to the modes alone would cut the apex off and leave a near-vertical stub floating beside the
         // boundary, at an angle a reader had no vertex to judge it from. The
         // origin is also the only fixed point the two axes share, which is
         // what makes two runs of different systems comparable by eye.

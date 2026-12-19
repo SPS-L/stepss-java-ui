@@ -137,11 +137,10 @@ public final class PlatformLauncher {
      * gives: it can be checked without launching anything, which is what
      * {@link UrlLaunchCheck} does.
      *
-     * <p>Windows gets the shell's own {@code start}, not the
-     * {@code rundll32 url.dll,FileProtocolHandler} the utility this replaced
-     * used. That call reports success whether or not anything opens, so a
-     * profile with no {@code https} association got a silent no-op and an exit
-     * status of zero: one of the two silent failures behind issue #18.
+     * <p>Windows gets the shell's own {@code start}, not
+     * {@code rundll32 url.dll,FileProtocolHandler}. That call reports success
+     * whether or not anything opens, so a profile with no {@code https}
+     * association would get a silent no-op and an exit status of zero.
      */
     public static CommandLine urlCommand(Platform p, String url) {
         CommandLine cmd;
@@ -173,9 +172,8 @@ public final class PlatformLauncher {
      * <p>Never throws, because every one of its callers is an action listener
      * with nothing useful to do with an exception. A failure no fallback
      * recovers from is reported through {@link #setUrlFailureListener}
-     * instead, which is the whole point of the method: the utility this
-     * replaced caught the failure into {@code catch (Exception ignore)} and
-     * left the user looking at a menu item that did nothing.
+     * instead, which is the whole point of the method: a failure swallowed
+     * here leaves the user looking at a menu item that does nothing.
      *
      * <p>Runs on the calling thread, as {@link #openInEditor} does. Only the
      * Desktop attempt is synchronous; the per-platform command is launched
@@ -205,8 +203,8 @@ public final class PlatformLauncher {
      * so the caller can fall back to a per-platform command.
      *
      * <p>Catching the {@code IOException} out of {@code browse} and returning
-     * false rather than letting it escape is the fix for issue #18, and it is
-     * the case that reading the API at face value gets wrong. Windows reports
+     * false rather than letting it escape is the case that reading the API at
+     * face value gets wrong. Windows reports
      * {@code BROWSE} as supported whenever the Desktop peer loads at all, so
      * "supported" says nothing about whether a browser is actually reachable:
      * a profile with no {@code https} association, or a default browser
@@ -233,9 +231,9 @@ public final class PlatformLauncher {
             desktop.browse(uri);
             return true;
         } catch (IOException | RuntimeException ex) {
-            // Logged rather than swallowed: this is the half of the failure
-            // that used to be discarded, and on the machine in issue #18 it
-            // is the half that says why. Not shown to the user, because the
+            // Logged rather than swallowed: on a machine where the browser
+            // will not open, this is the half of the failure that says why.
+            // Not shown to the user, because the
             // per-platform command below may well succeed.
             System.err.println("PlatformLauncher.openUrl: Desktop could not open "
                     + uri + ": " + ex);

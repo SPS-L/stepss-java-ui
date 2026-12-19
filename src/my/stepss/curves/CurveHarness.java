@@ -743,7 +743,7 @@ public final class CurveHarness {
         check("no plain polyline is drawn for a shaded series", "false",
                 String.valueOf(latSvg.contains("<polyline")));
 
-        // A curve whose extent lands exactly on its rounded bounds used to be
+        // A curve whose extent lands exactly on its rounded bounds must not be
         // drawn along the frame edges with half its stroke clipped. 0.9 to 1.0
         // is the case: the tick step comes out at 0.02 and both ends are whole
         // multiples of it, so the outward rounding had nothing to do. The pad is
@@ -794,7 +794,8 @@ public final class CurveHarness {
 
         // A fixed x range is used exactly, so a run's last sample reaches the
         // frame's right edge even when the stop time is off the tick ladder.
-        // 12.5 rounds to 15, which drew a completed run to 83% of the width.
+        // Rounded, 12.5 would become 15 and a completed run would reach 83% of
+        // the width.
         CurvePanel odd = new CurvePanel();
         odd.setAxes(new CurveAxes("", "t (s)", "V (pu)", 0.0, 12.5, false, false));
         odd.setData(one);

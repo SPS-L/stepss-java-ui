@@ -18,7 +18,8 @@ import java.nio.charset.StandardCharsets;
  * enables - suppresses the interactive *prompts*, not the tables, and main-menu
  * {@code O} output redirection is still a stub (PlainMenu.cpp, cmd_change_output).
  * So a run that exports six tables prints all six to the console, and the six
- * buttons that show those same tables on demand had nothing left to reveal.
+ * buttons that show those same tables on demand would have nothing left to
+ * reveal.
  *
  * <p>The split needed is almost exactly the split helios already makes between
  * its two streams. Everything on <b>stderr</b> is progress and is kept as it

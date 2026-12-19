@@ -10,12 +10,11 @@ name: Release
 # releases in response to a ramses release under the same tag; the ramses
 # dispatch covers both, and the wait step below is what makes that safe.
 #
-# This replaced a daily schedule. The bump re-pins EVERY component whatever
-# woke it, so which one dispatched matters only to that wait step - but the
-# self-healing the schedule provided is gone with it. A dispatch that 401s or
-# is dropped now means this repo silently stops tracking upstream until someone
-# runs it by hand, so a red dispatch job in a component repo is a real failure,
-# not noise.
+# There is no schedule. The bump re-pins EVERY component whatever woke it, so
+# which one dispatched matters only to that wait step, but nothing retries a
+# lost dispatch: one that 401s or is dropped means this repo silently stops
+# tracking upstream until someone runs it by hand, so a red dispatch job in a
+# component repo is a real failure, not noise.
 #
 # No `${{ }}` expression is ever interpolated into the text of a `run:` script.
 # Everything a script needs arrives through `env:` and is read as a quoted
@@ -30,7 +29,7 @@ on:
     types: [ramses-release, helios-release, dyngraph-release, codegen-release]
   workflow_dispatch:
 
-# Load-bearing now that four repos can wake this workflow: two components
+# Load-bearing because four repos can wake this workflow: two components
 # releasing close together would otherwise race each other through the bump,
 # the version derivation and the push. Serialised rather than cancelled,
 # because the loser of a cancel would be a component release that never gets
@@ -91,8 +90,8 @@ jobs:
       # refreshing its kits, build-testing three routes and publishing its own
       # release under the SAME tag. Bumping before that lands pins ramses at
       # the new version against uramses at the old one, and cuts a STEPSS
-      # release carrying a mismatched pair - with, since the schedule is gone,
-      # nothing that would later correct it.
+      # release carrying a mismatched pair - with nothing that would later
+      # correct it.
       #
       # Only stepss-uramses is public, so this is the one component lookup that
       # needs no STEPSS_TOKEN; the built-in token is enough and is the smaller
@@ -237,9 +236,7 @@ jobs:
       # The jar has to know which release it is. The update check compares the
       # copy bundled here against the latest release tag, so a jar shipping the
       # previous number would report itself out of date for the whole life of
-      # the release - and this file was hand-maintained until now, tracking the
-      # RAMSES version rather than the release, which no step ever wrote.
-      # Stamped before `ant jar` so the build picks it up, and committed below
+      # the release. Stamped before `ant jar` so the build picks it up, and committed below
       # so the tree matches what was published.
       - name: Stamp the bundled version
         if: steps.bump.outputs.proceed == 'true'
@@ -349,10 +346,10 @@ jobs:
           # release is a promise that every platform is there, and this job
           # finishes before a single installer has been built: three legs then
           # rebuild the jar on their own runners and can each fail on their
-          # own. v3.74.17 is the proof - it went out carrying Windows assets
-          # and no .deb or .dmg, because two legs hit a transient API 500 while
-          # fetching pinned payloads, and apt served the previous version while
-          # the release page advertised a new one. A draft creates no tag, is
+          # own, for instance on a transient API 500 while fetching pinned
+          # payloads; a published release missing a platform leaves apt
+          # serving the previous version while the release page advertises a
+          # new one. A draft creates no tag, is
           # invisible to users, and costs nothing to throw away.
           #
           # An earlier attempt at this same version can have left its draft
@@ -398,14 +395,9 @@ jobs:
 
           bash tools/attach-asset.sh "$release_id" dist/stepss.jar
 
-      # A step used to sit here that asked a human, on every uramses re-pin,
-      # whether the README's Compile known-limitation paragraph still held.
-      # That paragraph was deleted in 5c9d889 once the kit started carrying the
-      # router markers, and the question outlived it by six releases, filing
-      # comments about a paragraph that no longer existed. What it was really
-      # guarding - that a newly pinned kit still carries the markers
-      # RouterSplicer needs - is asserted by UramsesKitPack at pack time now,
-      # which fails the build instead of asking.
+      # That a newly pinned uramses kit carries the markers RouterSplicer
+      # needs is asserted by UramsesKitPack at pack time, which fails the build
+      # rather than asking a human here.
       #
       # Issues live in this repository, so the default GITHUB_TOKEN is enough
       # here - STEPSS_TOKEN is only needed where the component repos are.
@@ -425,10 +417,9 @@ jobs:
   #
   # Deliberately a second job rather than more steps in the first. jpackage
   # only ever builds for the platform it is running on, so this needs three
-  # runners, and the jar is the artifact that matters: if a Windows runner
-  # fails, the release is already published and complete, and this job goes red
-  # next to it instead of taking the release down with it. The ordering is the
-  # whole point, so `needs` is not negotiable here.
+  # runners, each attaching to the draft the release job created; promote
+  # publishes it only once all three are in, so `needs` is not negotiable
+  # here.
   #
   # The Linux and Windows legs do more than the macOS one, because of what
   # their package managers serve. Linux checks the version orders and checks
@@ -438,9 +429,8 @@ jobs:
   # Homebrew tap, but it serves the .dmg itself and needs nothing extra built
   # here; it does its own install check before publishing a cask.
   #
-  # None of the three is told from these legs. The dispatches used to live
-  # here so a partial release still reached the package managers; they are in
-  # promote now, because a partial release is no longer published at all.
+  # None of the three is told from these legs. The dispatches are in promote,
+  # because a partial release is never published.
   bundles:
     needs: release
     if: needs.release.outputs.proceed == 'true'
@@ -860,17 +850,12 @@ jobs:
   # thing that turns it into a release, and it runs only when all three legs
   # succeeded, because a plain `needs:` is skipped when any dependency fails.
   #
-  # This reverses the arrangement the dispatch steps used to describe, and the
-  # reasoning that justified it. It was true that hanging a dispatch off
-  # `needs: [bundles]` skips it whenever one platform fails, and v3.74.8
-  # published a .deb and a .dmg and no .msi on the strength of that argument.
-  # The conclusion drawn then was to fire each dispatch from inside its own
-  # leg so a partial release still reached the package managers. The
-  # conclusion now is that a partial release should not exist: v3.74.17 went
-  # out with Windows assets and no .deb or .dmg, so apt kept serving the
-  # previous version while the release page advertised a new one, and the
-  # release had to be repaired by hand. Skipping a dispatch is the correct
-  # behaviour when there is nothing worth announcing.
+  # Hanging the dispatches off this job skips them whenever one platform
+  # fails, and that is deliberate: a partial release should not exist, since
+  # one that reaches some package managers and not others leaves apt serving
+  # the previous version while the release page advertises a new one.
+  # Skipping a dispatch is the correct behaviour when there is nothing worth
+  # announcing. Do not move the dispatches back into the bundles legs.
   #
   # The weekly schedules in stepss-apt, stepss-scoop and homebrew-stepss stay:
   # they cost a week rather than forever if a dispatch is dropped, and all
@@ -901,7 +886,7 @@ jobs:
             -F draft=false -f make_latest=true --silent
           echo "$VERSION is published with every platform artifact attached."
 
-      # All three dispatches, now that there is a published release to announce.
+      # All three dispatches, once there is a published release to announce.
       # Ordered apt first only because its rebuild is the slowest of the three.
       # No rebuild depends on another, but as steps they run in order, so one
       # that fails skips those after it; the weekly schedules cover that.
@@ -975,7 +960,7 @@ jobs:
 
   # The bundles matrix is fail-fast: false, so one platform failing still lets
   # the other two finish and attach. That is worth keeping even though a
-  # partial set is never published now: it means one run tells you about every
+  # partial set is never published: it means one run tells you about every
   # platform that is broken, rather than only the first.
   #
   # This job exists because `promote` is SKIPPED rather than failed when a leg
@@ -984,11 +969,10 @@ jobs:
   #
   # `result == 'failure' || 'cancelled'`, and not `!= 'success'`: skipped is
   # the third value, and `bundles` is skipped when the release job itself
-  # failed before any platform ran. The first form of this condition caught
-  # that case and announced "at least one platform failed to build" over a
-  # `release not found`, which is a false diagnosis of a run that had already
-  # gone red for a different reason. There is nothing to discard then, because
-  # the draft is created after the jar is built.
+  # failed before any platform ran. `!= 'success'` would catch that case and
+  # announce "at least one platform failed to build" over a run that had
+  # already gone red for a different reason. There is nothing to discard
+  # then, because the draft is created after the jar is built.
   discard:
     needs: [release, bundles]
     if: >-

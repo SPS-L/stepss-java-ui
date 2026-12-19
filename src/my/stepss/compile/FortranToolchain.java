@@ -307,9 +307,8 @@ public final class FortranToolchain {
      * say "this one". The two Scoop locations come next: Scoop installs into
      * the user's own profile and needs no administrator rights, which is how a
      * student on a locked-down laptop gets a toolchain at all, and it lands at
-     * {@code ~\scoop\apps\msys2\current} where nothing here used to look, so
-     * {@code scoop install msys2} installed MSYS2 and STEPSS still reported it
-     * missing. {@code SCOOP} is set when the user has moved the root; the
+     * {@code ~\scoop\apps\msys2\current}, which no other candidate covers.
+     * {@code SCOOP} is set when the user has moved the root; the
      * {@code USERPROFILE} form is the default install and covers the common
      * case, where {@code SCOOP} is not set at all. {@code C:\msys64} is last
      * because it is the fallback guess rather than anything the machine told

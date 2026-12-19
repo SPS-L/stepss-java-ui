@@ -8,15 +8,11 @@ import java.util.regex.Pattern;
  *
  * <p>Two things render this: {@code StepssUI.describeHeliosExit} builds the
  * modal dialog from it, and {@code my.stepss.diagram.DiagramWindow} builds its
- * banner from it. They used to be one decision and one renderer; adding the
- * banner without this class would have made it two decisions that agree only
- * for as long as someone keeps them in step, and the whole point of the banner
- * is that it says the same thing as the status bar and the dialog.
+ * banner from it. Without this class they would be two decisions that agree
+ * only for as long as someone keeps them in step, and the whole point of the
+ * banner is that it says the same thing as the status bar and the dialog.
  *
- * <p>Carries no Swing, so the harness exercises it without a display. That is
- * also what {@code describeHeliosExit} claimed for itself and never had:
- * it was package-visible "so it is exercised directly by tests" and nothing in
- * the repository called it.
+ * <p>Carries no Swing, so the harness exercises it without a display.
  *
  * <p>The normative contract is in ../stepss-helios/README.md and
  * docs/tui-guide.md#exit-status: 0 converged, 2 did not converge, 1 input or

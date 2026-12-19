@@ -8,9 +8,9 @@ package my.stepss;
  * update check tells the user about the very same numbers. The release
  * sequence is not a decimal - a release that moves no component becomes
  * v3.55.1 (see tools/ci/release.py:next_version) - so the numbers here have
- * one, two, or three segments and cannot be parsed as a double. Doing so threw
- * NumberFormatException on the first such release, and, on the copy of the
- * version bundled in the jar, threw it during construction of the main window.
+ * one, two, or three segments and cannot be parsed as a double: that throws
+ * NumberFormatException, and on the copy of the version bundled in the jar it
+ * would throw during construction of the main window.
  */
 final class Version {
 

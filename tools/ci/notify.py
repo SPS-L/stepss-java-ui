@@ -4,12 +4,10 @@ Nobody watches an unattended run, so one that fails has to say so somewhere
 durable. Deduped on the exact title against open issues carrying the label, so
 a component that fails on every tick produces one issue, not one a day.
 
-Failure is the only caller left. The other one asked a human to re-read a
-README paragraph on every URAMSES re-pin, and kept asking for six releases
-after that paragraph was deleted: dedup is on OPEN issues, so closing the
-issue only bought one release of quiet before the next bump reopened it. A
-recurring question about whether something is still true belongs in a check
-that can answer it, not in an issue.
+Failure is the only caller, and it should stay that way. Dedup is on OPEN
+issues, so an issue raised to ask a recurring question comes back on the next
+run after someone closes it. A recurring question about whether something is
+still true belongs in a check that can answer it, not in an issue.
 """
 
 import json

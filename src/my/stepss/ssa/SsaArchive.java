@@ -106,14 +106,11 @@ public final class SsaArchive {
      * <p>Every field but the basename may be null, and null means "not
      * recorded" rather than zero.
      *
-     * <p>There are no threshold fields. Two used to be read but never
-     * written, carrying the {@code real_limit} and {@code pf_threshold} of an
-     * EIG record that no longer has either, so that an archive from an older
-     * build still reported what it was analysed under. Those archives are no
-     * longer readable at all - their modes file is v1 - so the fields
-     * described a state that cannot occur. A manifest still carrying the two
-     * keys loads; they are ignored, like any other key this format does not
-     * know.
+     * <p>There are no threshold fields: the EIG record carries no
+     * {@code real_limit} or {@code pf_threshold}, and an archive whose
+     * manifest names them holds a v1 modes file, which is refused anyway. A
+     * manifest carrying the two keys still loads; they are ignored, like any
+     * other key this format does not know.
      */
     public static final class Manifest {
 

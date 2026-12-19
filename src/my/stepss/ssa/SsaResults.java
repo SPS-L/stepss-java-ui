@@ -105,18 +105,13 @@ public final class SsaResults {
      * The modes whose real part is above {@code limit}, i.e. those a reader
      * has asked to call dominant.
      *
-     * <p>Computed here rather than read from the file. The engine used to
-     * decide this, from a real_limit fixed on the EIG record, and write
-     * participation factors and mode shapes for the survivors alone; a mode
-     * outside the limit was then visible in the modes table with nothing
-     * behind it, and widening the limit meant running the case again. All
-     * three files now carry every mode, so this is a question about the
-     * display and is answered every time the number changes.
+     * <p>Computed here rather than read from the file. All three files carry
+     * every mode, so this is a question about the display and is answered
+     * every time the number changes, without running the case again.
      *
-     * <p>Strictly greater than, matching the engine's old {@code
+     * <p>Strictly greater than, matching the v1 engine's {@code
      * Re(lambda) > real_limit} exactly, so the same limit selects the same
-     * modes as it did before and an archived v1 run reads the way it did when
-     * it was made.
+     * modes it did there.
      *
      * <p>Input order is preserved, so composing this after {@link
      * #electromechanical} keeps that method's sort by frequency.
