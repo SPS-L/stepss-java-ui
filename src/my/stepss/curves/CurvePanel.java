@@ -248,9 +248,8 @@ public final class CurvePanel extends JPanel {
 
         sink.group("ticks");
         // Tolerance of a tick's width, not half a step. Half a step admits a
-        // tick one whole step past the axis end, which never showed while the
-        // bounds were always rounded onto the ladder and does as soon as a fixed
-        // range is used exactly: an axis to 12.5 grew a label at 15.
+        // tick one whole step past the axis end whenever a fixed range is used
+        // exactly: an axis to 12.5 would grow a label at 15.
         for (double x = b.xLo; x <= b.xHi + b.xStep * 1e-9; x += b.xStep) {
             double dx = b.px(x);
             sink.line(dx, b.py(b.yLo), dx, b.py(b.yLo) + TICK_LEN, "axis");
@@ -272,8 +271,8 @@ public final class CurvePanel extends JPanel {
         } else if (data.distinctUnits() > 1) {
             // Said once, on the figure, so a flat curve is explained rather
             // than mysterious, and so the note survives into an export. The
-            // remedy is to extract the groups separately, which now yields
-            // one window each.
+            // remedy is to extract the groups separately, which yields one
+            // window each.
             sink.text(b.px(b.xLo), b.padTop() - 12.0,
                     "mixed units: extract separately to compare fairly",
                     "start", "label");
@@ -322,11 +321,10 @@ public final class CurvePanel extends JPanel {
                 // only one LAT observable exists per panel, so the element
                 // count is bounded by the sample count of a single curve.
                 //
-                // Coloured by the segment's START point, which is a deliberate
-                // one-sample correction rather than a reproduction. gnuplot's
-                // "with lines palette" colours a segment by its END point, so
-                // the figures the engine used to draw were shifted one sample
-                // against their own data: simul_decomp.f90 runs update_latency
+                // Coloured by the segment's START point, deliberately unlike
+                // gnuplot's "with lines palette", which colours a segment by
+                // its END point and so draws one sample shifted against the
+                // data: simul_decomp.f90 runs update_latency
                 // after the accepted step, setting the flag for the step to
                 // come, and only then writes the sample. The flag beside t(i)
                 // therefore governs the interval that follows it and holds
@@ -402,12 +400,12 @@ public final class CurvePanel extends JPanel {
         }
         double xStep = NiceScale.step(tHi - tLo, X_TICKS);
         double yStep = NiceScale.step(vHi - vLo, Y_TICKS);
-        // A fixed x range is used exactly, not rounded outward. Rounding it made
-        // a run's last sample land short of the frame's right edge whenever the
-        // stop time was not already on the tick ladder: 12.5 s became an axis to
-        // 15, so a completed run drew to 83% of the width and read as one that
-        // stopped early. gnuplot's own "set xrange [0 : tstop]" did not round
-        // either, so this is the faithful reading as well as the useful one.
+        // A fixed x range is used exactly, not rounded outward. Rounding it
+        // would land a run's last sample short of the frame's right edge
+        // whenever the stop time is not already on the tick ladder: 12.5 s
+        // would become an axis to 15, and a completed run would draw to 83% of
+        // the width and read as one that stopped early. gnuplot's
+        // "set xrange [0 : tstop]" does not round either.
         // Ticks still come off the ladder and simply stop before the end.
         double[] x = axes.xFixed() && zoom == null
                 ? new double[] {tLo, tHi}
@@ -430,17 +428,11 @@ public final class CurvePanel extends JPanel {
      * A tick label carrying enough decimals to tell it from its neighbours.
      *
      * <p>The decimal count comes from the STEP, not from the value's magnitude.
-     * Choosing it by magnitude produced a machine-speed axis reading 1.000,
-     * 1.000, 1.000, 1.000, 0.999, 0.999: six ticks and four identical labels,
-     * because the step was 0.0005 and the format was fixed at three decimals.
-     * Speed and voltage both sit near 1.0 in per unit, so that was the common
-     * case rather than an edge one, and it also made the axis actively
-     * misleading rather than merely coarse.
-     *
-     * <p>Not caught by any check, and not catchable by reading either: every
-     * fixture plotted a range wide enough for three decimals to separate, and
-     * the defect is only visible in rendered label text. It turned up the first
-     * time the window was pointed at a real run.
+     * Choosing it by magnitude gives a machine-speed axis with a 0.0005 step
+     * the labels 1.000, 1.000, 1.000, 1.000, 0.999, 0.999: six ticks and four
+     * identical labels. Speed and voltage both sit near 1.0 in per unit, so
+     * that is the common case rather than an edge one, and it makes the axis
+     * actively misleading rather than merely coarse.
      */
     private static String tick(double value, double step) {
         double absStep = Math.abs(step);

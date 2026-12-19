@@ -181,10 +181,9 @@ public final class LiveModel {
     /**
      * The frame for one observable, from its display type.
      *
-     * <p>Titles, axis captions and the identity overlay are transcribed from
-     * the gnuplot script the engine used to write, stepss-ramses
-     * src/io/gnuplot.f90:84-133, so a user's figures do not change meaning
-     * along with their renderer. Three deliberate departures:
+     * <p>Titles, axis captions and the identity overlay follow the gnuplot
+     * script stepss-ramses src/io/gnuplot.f90:84-133 writes, so a figure means
+     * the same whichever renders it. Three deliberate departures:
      *
      * <ul>
      * <li>The {@code LAT} title drops its observation window, which lives in

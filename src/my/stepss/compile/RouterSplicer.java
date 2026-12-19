@@ -54,9 +54,8 @@ public final class RouterSplicer {
     /**
      * The model kind, taken as the leading segment up to the first underscore.
      *
-     * <p>The pre-P1 implementation used {@code substring(0, 3)}, which
-     * silently ignored dctl models and throws on any name shorter than three
-     * characters. An unrecognised kind is an error here, not a silent skip:
+     * <p>Not {@code substring(0, 3)}, which silently ignores dctl models and
+     * throws on any name shorter than three characters. An unrecognised kind is an error here, not a silent skip:
      * a model the user asked for that never reaches the router would compile
      * clean and then fail at run time with an unresolved model name.
      */

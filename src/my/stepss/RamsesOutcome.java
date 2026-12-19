@@ -6,11 +6,10 @@ import java.util.regex.Pattern;
 /**
  * What a finished time-domain RAMSES run means, decided once.
  *
- * <p>The Dynamic Simulation tab used to read nothing from the engine's exit
- * status: the watcher thread waited for the process and then always said
- * "Simulation finished". A run that a protection device stopped, or that
- * diverged, looked the same as one that reached its STOP time, and the only
- * trace of the difference was a line somewhere in the console.
+ * <p>A run that a protection device stopped, or that diverged, must not look
+ * the same as one that reached its STOP time; without reading the exit
+ * status the only trace of the difference would be a line somewhere in the
+ * console.
  *
  * <p>RAMSES exits 0 when the run reached STOP (or was ended with the Stop
  * button, which asks the engine to finish cleanly) and -1 when it stopped

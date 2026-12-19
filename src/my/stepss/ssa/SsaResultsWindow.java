@@ -71,15 +71,14 @@ public final class SsaResultsWindow extends JFrame {
 
     /**
      * The limit offered when the run does not name one, which is every run a
-     * current engine makes. It is the value the retired {@code real_limit}
-     * parameter defaulted to, so ticking the box reproduces exactly what that
-     * default used to select.
+     * current engine makes. It is the default of the v1 engine's {@code
+     * real_limit}, so ticking the box selects what a v1 run selected.
      */
     private static final double DEFAULT_REAL_LIMIT = -1.0;
 
     /**
-     * The participation floor offered by default, which is what the retired
-     * {@code pf_threshold} parameter defaulted to. The engine's own floor is
+     * The participation floor offered by default, which is the default of the v1
+     * engine's {@code pf_threshold}. The engine's own floor is
      * lower ({@code pf_floor}, $PF_THRES), so this trims a file that already
      * holds more than this; lowering it shows more without re-running, down
      * to that floor.
@@ -204,15 +203,15 @@ public final class SsaResultsWindow extends JFrame {
 
         // A wrapped text area rather than a column of labels. The sentence a
         // reader most needs here, the refusal to show a degenerate mode's
-        // participation, is long, and in a non-wrapping label it ran off the
-        // panel edge and was clipped. Monospaced so the family, device and
+        // participation, is long, and a non-wrapping label would run it off
+        // the panel edge and clip it. Monospaced so the family, device and
         // variable columns line up, and read-only rather than disabled so the
         // numbers stay selectable.
         //
         // Sized in columns, because wrapping is right for the prose and wrong
         // for the table above it: a JTextArea with no column count asks for
         // whatever its content happens to need, the divider starts there, and
-        // the fixed-width rows then wrapped one field onto a line of their
+        // the fixed-width rows then wrap one field onto a line of their
         // own. 66 is the widest line the panel emits, the header naming its
         // last column in full, plus a little margin. The divider is still the
         // reader's to drag; this only decides where it starts.
@@ -310,14 +309,6 @@ public final class SsaResultsWindow extends JFrame {
     }
 
     /**
-     * The field's value, or {@code fallback} if it does not parse.
-     *
-     * <p>Reverting beats refusing here. This is a display control, so the
-     * worst a bad value can do is show the wrong modes; a modal complaint
-     * about a half-typed number, from a field that commits on focus loss,
-     * would fire whenever someone clicked away mid-edit.
-     */
-    /**
      * Reads the damping-ray field, keeping the old value when what is in the
      * box cannot be drawn. Defers to {@link SplanePanel#isDrawableZeta} rather
      * than repeating its bounds, so the field and the plot cannot disagree
@@ -337,6 +328,14 @@ public final class SsaResultsWindow extends JFrame {
         return fallback;
     }
 
+    /**
+     * The field's value, or {@code fallback} if it does not parse.
+     *
+     * <p>Reverting beats refusing here. This is a display control, so the
+     * worst a bad value can do is show the wrong modes; a modal complaint
+     * about a half-typed number, from a field that commits on focus loss,
+     * would fire whenever someone clicked away mid-edit.
+     */
     private static double parseField(javax.swing.JTextField field, double fallback) {
         try {
             double v = Double.parseDouble(field.getText().trim());
@@ -543,11 +542,9 @@ public final class SsaResultsWindow extends JFrame {
                             .append("; lower it beside the table to see them.\n");
                 }
                 // The engine's own floor is deliberately NOT mentioned here.
-                // It used to be, as two sentences naming pf_floor or the v1
-                // pf_threshold, on the reasoning that a device missing because
-                // the engine never wrote it is a different absence from one
-                // missing because this panel trimmed it. True, but it is not
-                // an absence a reader can normally meet: the field beside the
+                // A device missing because the engine never wrote it is a
+                // different absence from one missing because this panel
+                // trimmed it, but not one a reader can normally meet: the field beside the
                 // table starts at 0.05 and the engine's floor defaults to
                 // 0.001, so what is on screen is decided by the field in every
                 // ordinary case, and a note about a boundary two decades below
@@ -665,13 +662,9 @@ public final class SsaResultsWindow extends JFrame {
         // dropped. UNSTABLE_ON_DARK is literally PlotStyle's dark crimson, and
         // the two are meant to stay equal.
         //
-        // The panels used to stay on white in both themes, on the grounds that
-        // PlotStyle was one palette serving both the screen and the SVG and an
-        // exported figure belongs on white. The second half of that is still
-        // true and the first is not: PlotStyle now carries a light and a dark
-        // column, SwingSink takes the theme's and SvgSink always takes the
-        // light one, so the export is unchanged and the window no longer has
-        // two white rectangles in it.
+        // The panels follow the theme while an exported figure stays on
+        // white: PlotStyle carries a light and a dark column, SwingSink takes
+        // the theme's and SvgSink always takes the light one.
         private static final java.awt.Color UNSTABLE_ON_LIGHT = new java.awt.Color(0xdc, 0x14, 0x3c);
         private static final java.awt.Color UNSTABLE_ON_DARK = new java.awt.Color(0xff, 0x6b, 0x83);
         private static final java.awt.Color DEGENERATE_ON_LIGHT = new java.awt.Color(0xb0, 0x7d, 0x1a);

@@ -52,9 +52,8 @@ import javax.swing.Icon;
  * <p>The lockup ships at {@value #LOCKUP_WIDTH}px and at two and three times
  * that, and is handed to Swing as a {@link BaseMultiResolutionImage}, so a
  * display at 2x is given the 760px rendering at exactly 1:1 rather than a
- * resampling of something else. Resampling at paint time was the previous
- * approach and it was the wrong trade: bilinear minification is soft at any
- * ratio that is not a clean halving, and it is soft on precisely the high
+ * resampling of something else. Resampling at paint time is the wrong trade:
+ * bilinear minification is soft at any ratio that is not a clean halving, and it is soft on precisely the high
  * density screens where the artwork is most visible.
  *
  * <p>The dark lockup carries its own near-black panel, baked into the artwork

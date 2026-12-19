@@ -196,8 +196,8 @@ public final class ObservableCategory {
 
     /**
      * Remove is enabled only when there is something selected to remove.
-     * Pressing it on an empty list used to be removeItemAt(-1), an uncaught
-     * exception on the event thread, and Clear is what empties the lists.
+     * On an empty list it would be removeItemAt(-1), an uncaught exception on
+     * the event thread; Clear is what empties the lists.
      */
     private void syncRemoveEnabled() {
         removeButton.setEnabled(list.getItemCount() > 0 && !allBox.isSelected());

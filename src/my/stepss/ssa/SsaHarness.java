@@ -683,8 +683,8 @@ public final class SsaHarness {
      *
      * <p>The fixture is deliberately nowhere near the origin on either axis:
      * these are the numbers the Cyprus grid-forming case actually produces,
-     * whose window used to start at Im = 1.70 and cut the apex off the damping
-     * ray. Every mode must still be inside, so this cannot be satisfied by a
+     * where a window fitted to the modes alone starts at Im = 1.70 and cuts the
+     * apex off the damping ray. Every mode must still be inside, so this cannot be satisfied by a
      * window that simply centres on the origin and forgets the data.
      */
     private static void checkFittedWindowContainsOrigin() {
@@ -1209,9 +1209,8 @@ public final class SsaHarness {
     /**
      * The banner an engine older than 3.79 prints, which the GUI still reads:
      * a Codegen build adopted mid-session can be any version. It carried an
-     * edition in parentheses on the version line, which the engine no longer
-     * claims because it was decided from a compile-time array bound and was
-     * therefore always "Full".
+     * edition in parentheses on the version line, which later engines do not
+     * print.
      */
     private static final String OLD_BANNER =
             "\nRApid Multithreaded Simulation of Electric power Systems\n"

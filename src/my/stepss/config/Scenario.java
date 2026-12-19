@@ -193,11 +193,10 @@ public final class Scenario {
     /**
      * Whether this scenario names no input files at all.
      *
-     * <p>What Save configuration checks before writing anything. The old
-     * handler wrote a file holding nothing but a date comment and reported
-     * success, which is how the fault this class replaces went unnoticed for
-     * as long as it did; refusing to write an empty scenario is the cheapest
-     * guard against a repeat.
+     * <p>What Save configuration checks before writing anything. A file
+     * holding nothing but a date comment, reported as a success, is how a
+     * broken save goes unnoticed; refusing to write an empty scenario is the
+     * cheapest guard against that.
      *
      * <p>Judged on the inputs only. The four recording checkboxes and the
      * three observable rows describe what to do with a case, so a file

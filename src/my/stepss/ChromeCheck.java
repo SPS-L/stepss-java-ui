@@ -15,9 +15,9 @@ import javax.swing.KeyStroke;
  *
  * <p>The remap is here because it is the one thing in the chrome that cannot be
  * checked by looking at it on the machine that changed it. Every menu
- * accelerator was written as {@code CTRL_DOWN_MASK}, which is right on Windows
- * and Linux and does nothing useful on macOS, where menu shortcuts are Command.
- * The fix rebuilds each stroke against the platform mask, and the subtlety is
+ * accelerator in the form is written as {@code CTRL_DOWN_MASK}, which is right
+ * on Windows and Linux and does nothing useful on macOS, where menu shortcuts
+ * are Command. MenuShortcuts rebuilds each stroke against the platform mask, and the subtlety is
  * that {@code KeyStroke.getKeyStroke} records the legacy {@code CTRL_MASK} bit
  * alongside the extended one: carry that bit across and the Mac gets
  * Control+Command+S, which looks fine in a menu and fires on neither. These
@@ -26,7 +26,7 @@ import javax.swing.KeyStroke;
  *
  * <p>Not checked here: the About dialog. It is built by the generated
  * {@code initComponents}, so reaching it means constructing a whole StepssUI,
- * which extracts the toolchain and can call {@code System.exit}. Its fix is
+ * which extracts the toolchain and can call {@code System.exit}. It is
  * verified by opening it.
  *
  * <p>Run from {@code tools/chrome-harness.sh}; this repository has no unit-test
@@ -96,7 +96,7 @@ public final class ChromeCheck {
     }
 
     /**
-     * The bug this whole seam exists for. {@code getKeyStroke(VK_S,
+     * The case this whole seam exists for. {@code getKeyStroke(VK_S,
      * CTRL_DOWN_MASK)} yields a stroke carrying both the extended Control bit
      * and the legacy one; if the remap only clears the extended bit, the result
      * still demands Control, so on macOS the user would have to press

@@ -6,12 +6,11 @@ import org.apache.commons.exec.CommandLine;
  * Headless checks for the per-platform browser command. This repository has no
  * unit-test framework; run these from {@code tools/url-harness.sh}.
  *
- * <p>Nothing here launches anything, which is the point: the command that
- * broke on Windows in issue #18 is a value, and a value can be asserted on
- * Linux. What cannot be asserted here is the half that actually failed - a
- * Desktop peer that reports BROWSE as supported and then throws - so
- * {@link PlatformLauncher#openUrl} is still only proved on the machine that
- * has the fault.
+ * <p>Nothing here launches anything, which is the point: the per-platform
+ * command is a value, and a value can be asserted on Linux. What cannot be
+ * asserted here is a Desktop peer that reports BROWSE as supported and then
+ * throws, so {@link PlatformLauncher#openUrl} is only proved on a machine
+ * that has that fault.
  */
 public final class UrlLaunchCheck {
 
@@ -78,10 +77,9 @@ public final class UrlLaunchCheck {
     }
 
     private static void checkTheDeadBrowserListIsGone() {
-        // BareBonesBrowserLaunch tried nine browsers by name on Linux, four of
-        // which (kazehakase, conkeror, epiphany, mozilla) no longer resolve on
-        // a current desktop. xdg-open asks the desktop instead, so a name here
-        // would mean the list had come back.
+        // xdg-open asks the desktop which browser to use, so a browser named
+        // here would mean a hard-coded list of browser names, most of which
+        // do not resolve on a current desktop.
         String line = line(Platform.LINUX_X86_64, URL);
         for (String browser : new String[] {"google-chrome", "firefox", "opera",
             "epiphany", "konqueror", "conkeror", "midori", "kazehakase", "mozilla"}) {

@@ -122,17 +122,12 @@ public final class CompileHarness {
     }
 
     /**
-     * Pins the behaviour added to close the exc_ENTSOE_lim duplicate-case
-     * defect: splice() now skips a model already registered via a live
-     * {@code <kind>_ptr=>model} assignment, and a model spliced in by an
-     * earlier call is registered exactly that way. So feeding splice() its
-     * own output for the same model is now idempotent - the second call
-     * finds {@code exc_ptr=>exc_ALPHA} already live and adds nothing more.
-     * This check used to pin the opposite (a second, duplicate case on
-     * every re-splice); that was real behaviour before the fix, not a
-     * hypothetical, and this update is the "revisit the reset logic" signal
-     * that old docstring called for. {@link ModelCompiler#prepare} still
-     * resets the kit to pristine before every compile regardless - this
+     * splice() skips a model already registered via a live
+     * {@code <kind>_ptr=>model} assignment (as exc_ENTSOE_lim ships), and a
+     * model spliced in by an earlier call is registered exactly that way. So
+     * feeding splice() its own output for the same model is idempotent - the
+     * second call finds {@code exc_ptr=>exc_ALPHA} already live and adds
+     * nothing more. {@link ModelCompiler#prepare} still resets the kit to pristine before every compile regardless - this
      * idempotency is a second line of defence, not a replacement for that
      * reset, since nothing here helps two different models that happen to
      * collide, or a router the reset failed to actually restore.
@@ -222,10 +217,8 @@ public final class CompileHarness {
      * checks do not depend on which compilers (if any) happen to be
      * installed on the machine running the harness. Covers the leniency
      * contract end to end: a missing ABI on either side must never turn a
-     * compiler that exists into a reported "not found" - the one case this
-     * method was added to close was an unreadable kit ABI with no plain
-     * gfortran but a versioned one present, which used to fall through to
-     * null.
+     * compiler that exists into a reported "not found", including an
+     * unreadable kit ABI with no plain gfortran but a versioned one present.
      */
     private static void checkCompilerSelection() {
         expect("unknown kit abi, only a versioned compiler: picks it, not null",
@@ -264,12 +257,12 @@ public final class CompileHarness {
     }
 
     /**
-     * The lookup {@code pickCompiler} now uses must find a compiler that sits
+     * The lookup {@code pickCompiler} uses must find a compiler that sits
      * in a directory given to it explicitly and is <em>not</em> on PATH. That
      * is the whole Windows/MSYS2 case, which cannot be run on Linux: MSYS2
      * installs gfortran into {@code C:\msys64\mingw64\bin} and leaves it off
-     * the system PATH, so probing PATH alone reported "gfortran was not found"
-     * to users who had installed exactly what the dialog asked for. Here a
+     * the system PATH, so probing PATH alone would report "gfortran was not
+     * found" to users who had installed exactly what the dialog asked for. Here a
      * stub with a deliberately unguessable name stands in for that compiler:
      * absent from PATH, found once its directory is passed in.
      */

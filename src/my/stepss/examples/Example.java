@@ -10,9 +10,8 @@ import java.util.List;
  * dialog says about it, and the scenario file that sets it up.
  *
  * <p>An entry names a {@code .cfg} rather than a slot per file. Which file
- * belongs in which slot is the scenario file's job, and the example repositories
- * now ship one written in the current format, with paths relative to its own
- * folder. Restating the slots here would be a second answer to a question the
+ * belongs in which slot is the scenario file's job, and each example repository
+ * ships one with paths relative to its own folder. Restating the slots here would be a second answer to a question the
  * shipped file already answers, and the two would drift the first time an
  * example changed which load flow it opens on.
  *

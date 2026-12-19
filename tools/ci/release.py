@@ -63,7 +63,7 @@ def _option_value(argv, name):
     left valueless because the caller forgot it - `--version --summary
     x.json ...` - silently consumes the *next* flag's name as its own value,
     and the option intended for that next flag is then missing too. That
-    used to surface several calls later as a bare, uncaught exception (e.g.
+    would surface several calls later as a bare, uncaught exception (e.g.
     open("--jar", ...)) rather than as a usage message - exactly the
     traceback-instead-of-exit-2 failure this module exists to prevent. No
     option accepted here ever has a legitimate value starting with "--", so

@@ -18,11 +18,9 @@ import org.apache.commons.exec.PumpStreamHandler;
  * line, so {@link #listening()} is what tells the two apart. No version
  * number is compared anywhere.
  *
- * <p>This replaced a file. The GUI used to create a stop file in the
- * working directory and the engine asked the file system for it at every time
- * step, which on a cluster's network home was thousands of file-server
- * requests per second. Neither the file nor a kill-by-process-name may come
- * back.
+ * <p>Not a stop file: an engine asking the file system for one at every time
+ * step makes thousands of file-server requests per second on a cluster's
+ * network home. Not a kill-by-process-name either.
  *
  * <p>Commons Exec's own input pump is deliberately not used: it copies into a
  * buffered stream and flushes only when its source is exhausted, so a line

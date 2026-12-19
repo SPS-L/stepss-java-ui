@@ -20,33 +20,29 @@ import java.util.Set;
 /**
  * Reads and writes the {@code .cfg} a scenario is saved as.
  *
- * <p>The keys are named here, once, and nowhere else. The handler this
- * replaces derived them by walking the two tab panels and calling
- * {@code getName()} on whatever it found, which tied the file format to the
- * layout: the moment {@code applyModernChrome()} reparented the controls into
- * scroll panes and wrapper panels, {@code Container.getComponents()} stopped
- * matching any of the twenty-four controls, and Save configuration wrote a
- * file containing nothing but a date comment while Load configuration restored
- * nothing from it. Neither said a word. Naming the set explicitly is what
- * stops a future relayout doing the same thing again, and it is a stronger
- * guarantee than a recursive walk with a test watching it, because there is no
- * longer anything for a relayout to break.
+ * <p>The keys are named here, once, and nowhere else. Deriving them by
+ * walking the tab panels and calling {@code getName()} would tie the file
+ * format to the layout: {@code applyModernChrome()} reparents the controls
+ * into scroll panes and wrapper panels, so {@code Container.getComponents()}
+ * matches none of the twenty-four controls, Save configuration writes a file
+ * containing nothing but a date comment and Load configuration restores
+ * nothing from it. Naming the set explicitly leaves nothing for a relayout to
+ * break.
  *
- * <p>{@code stepss.format} stays at 1 for the {@code diagram} key added in
- * 2026-08. {@link #checkFormat} throws on a format BELOW the one this build
+ * <p>{@code stepss.format} stays at 1 although the {@code diagram} key is
+ * optional and newer than the format. {@link #checkFormat} throws on a format BELOW the one this build
  * writes, so a bump would make this build refuse every file already saved,
  * while an added key costs an older build one advisory sentence from
  * {@link #reportUnknownKeys} and nothing else. That asymmetry is why a new
  * optional key is not a format change.
  *
- * <p>It is also why {@code record.dump} becoming {@code record.init}, and
- * {@code observables.wizard} being dropped, are not format changes either.
- * Both are deliberately a clean break: a file saved before this build names
- * them, gets one advisory sentence per key from {@link #reportUnknownKeys},
- * and loads with the initialisation tick cleared. Bumping the format for that
- * would refuse the whole file instead of the one setting, and reading the old
- * names on the quiet would leave every hand-written file on a spelling this
- * class does not document.
+ * <p>It is also why the keys {@code record.dump} (the earlier spelling of
+ * {@code record.init}) and {@code observables.wizard} are not read and are not
+ * a format change either: a file that names them gets one advisory sentence
+ * per key from {@link #reportUnknownKeys}, and loads with the initialisation
+ * tick cleared. A format bump would refuse the whole file instead of the one
+ * setting, and reading those names on the quiet would leave every
+ * hand-written file on a spelling this class does not document.
  *
  * <p>Written by hand for the grouping and the section comments, read back with
  * {@link Properties#load(Reader)}. One small escaper against the standard
@@ -173,15 +169,13 @@ public final class ScenarioFile {
      * <p>Throws only for a file this build cannot read at all: one written
      * before this format existed, one written by a newer STEPSS, or one that
      * will not open. Everything else - a key nobody knows, a boolean that is
-     * not a boolean, an observable type no longer in the list, a file that has
+     * not a boolean, an observable type not in the list, a file that has
      * since been deleted - is reported through {@link Loaded#problems()} and
      * the rest of the scenario still loads.
      *
-     * <p>Nothing here parses an integer. The handler this replaces read combo
-     * selections as {@code new Integer(properties.getProperty(name))} with no
-     * null check and no bounds check, so a missing key threw
-     * NumberFormatException and a stale one threw IllegalArgumentException,
-     * neither caught by its {@code catch (IOException)}.
+     * <p>Nothing here parses an integer, so neither a missing key nor a stale
+     * one can throw NumberFormatException or IllegalArgumentException past a
+     * caller's {@code catch (IOException)}.
      *
      * @param file the scenario file
      * @return the scenario and any problems with it
@@ -238,7 +232,7 @@ public final class ScenarioFile {
      * <p>Here rather than in the packer because the key names are this class's,
      * once and nowhere else. A packer with its own list of key names is a
      * second place for {@code observables.file} to be spelled, and it would go
-     * on passing the build while checking a key the format no longer has.
+     * on passing the build while checking a key the format does not have.
      *
      * <p>Empty slots are skipped, so the result is the files and nothing else.
      * The format number, the run-time observable rows and the recording flags
@@ -272,13 +266,8 @@ public final class ScenarioFile {
      * Refuses a file this build has no business interpreting.
      *
      * <p>A missing {@link #FORMAT_KEY} is treated as "not a scenario file",
-     * with no special case for the format that predates this one. There was
-     * one, explaining that such a file came from an older STEPSS and holding
-     * absolute paths from the machine that saved it; the files it described
-     * have since been deleted from stepss-test-systems and nothing this
-     * project ships writes one, so the explanation named a situation that no
-     * longer arises and a build that no longer exists. What is left is the
-     * same refusal without the history lesson.
+     * with no special case for any earlier format: nothing this project ships
+     * writes one.
      */
     private static void checkFormat(Properties properties, File file) throws IOException {
         String declared = properties.getProperty(FORMAT_KEY);
@@ -309,12 +298,11 @@ public final class ScenarioFile {
      * Names every key in the file that this build does not read.
      *
      * <p>A typo in a hand-edited file is otherwise indistinguishable from a
-     * setting that was never saved, which is the failure mode this whole
-     * rewrite exists to remove.
+     * setting that was never saved.
      *
-     * <p>Two names reach this method from files that were once correct rather
-     * than from a typo: {@code record.dump}, which is now {@code record.init},
-     * and {@code observables.wizard}, which is no longer saved at all. They are
+     * <p>Two names reach this method from older files rather than from a
+     * typo: {@code record.dump}, the earlier spelling of {@code record.init}, and
+     * {@code observables.wizard}, which is not saved at all. They are
      * reported in the same words as any other unknown key, and re-saving the
      * scenario writes the file without them.
      */
@@ -379,10 +367,10 @@ public final class ScenarioFile {
     /**
      * A boolean key, or false with a problem recorded.
      *
-     * <p>Not {@link Boolean#parseBoolean}, which the old handler used and
-     * which answers false to every string that is not "true" - including a
-     * missing key, a typo and a number - so a checkbox silently came back
-     * cleared and looked exactly like one that had been saved cleared.
+     * <p>Not {@link Boolean#parseBoolean}, which answers false to every string
+     * that is not "true" - including a missing key, a typo and a number - so a
+     * checkbox would silently come back cleared and look exactly like one that
+     * had been saved cleared.
      */
     private static boolean flag(Properties properties, String key, List<String> problems) {
         String value = properties.getProperty(key);

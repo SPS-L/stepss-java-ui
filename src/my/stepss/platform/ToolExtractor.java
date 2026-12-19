@@ -107,9 +107,9 @@ public final class ToolExtractor {
         // origin flag; freshly unpacked binaries copied out of a JAR resource are
         // not affected today, but clearing is a cheap, idempotent no-op when
         // there is nothing to clear, and it is the only way to guarantee a
-        // working toolchain on a Mac where the flag *is* present. Unconditional
-        // pending a hardware spike (Task 1) that may later show this is
-        // unnecessary and let it be narrowed or removed.
+        // working toolchain on a Mac where the flag *is* present.
+        // TODO: confirm on Apple hardware whether jar-extracted binaries can
+        // ever carry the quarantine flag; if not, this can be narrowed.
         if (platformNeedsQuarantineClear(platform)) {
             clearQuarantine(dir);
         }

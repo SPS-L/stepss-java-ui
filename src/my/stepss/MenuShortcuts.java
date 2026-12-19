@@ -12,7 +12,7 @@ import javax.swing.KeyStroke;
  *
  * <p>Every accelerator in StepssUI.form was written as {@code CTRL_DOWN_MASK},
  * which is right on Windows and Linux and wrong on macOS, where menu shortcuts
- * are Command. All ten were therefore dead on a Mac.
+ * are Command, so as written all ten would be dead on a Mac.
  *
  * <p>Written as a sweep over the menu bar rather than as ten edits in the
  * generated block so that an accelerator added in the designer later is

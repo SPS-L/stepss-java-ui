@@ -15,10 +15,9 @@ import javax.swing.SwingUtilities;
  * <p><b>One instance per stream.</b> Commons Exec's {@code PumpStreamHandler}
  * runs a separate thread for the child's stdout and stderr, so handing the
  * same instance to both puts two threads on one line buffer. Characters from
- * the two streams then interleave mid-word - real helios output came out as
+ * the two streams then interleave mid-word, as in
  * {@code "=h e l i-o3s.:5 s t a t Qu=s:  C-O0N.V7E R G E D"}, two copies of
- * one line woven together - and the non-atomic capture-and-reset in the old
- * flush() also dropped and duplicated whole lines. Give each stream its own
+ * one line woven together. Give each stream its own
  * instance; they can share the {@code JTextArea} safely, because every append
  * is marshalled onto the event dispatch thread, which serialises them.
  *

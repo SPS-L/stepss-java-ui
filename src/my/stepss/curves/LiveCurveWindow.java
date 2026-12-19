@@ -19,7 +19,7 @@ import javax.swing.SwingUtilities;
 /**
  * Run-time observables, drawn as the engine writes them.
  *
- * <p>The engine no longer plots: it writes {@code temp_display.cur} and
+ * <p>The engine does not plot: it writes {@code temp_display.cur} and
  * flushes on the {@code $GP_REFRESH_RATE} cadence. This tails that file on a
  * scheduled thread, parses there, and hands the EDT finished snapshots.
  *

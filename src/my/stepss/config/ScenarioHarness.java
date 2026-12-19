@@ -316,9 +316,8 @@ public final class ScenarioHarness {
     }
 
     /**
-     * A file with the format key and nothing else. The old load path threw
-     * NumberFormatException on the first missing key, from inside a
-     * {@code catch (IOException)} that could not see it.
+     * A file with the format key and nothing else must load: every key is
+     * missing, and none of them may throw.
      */
     private static void checkAnEmptyFileLoadsWithoutThrowing() throws IOException {
         File dir = tempDir("bare");
@@ -374,9 +373,9 @@ public final class ScenarioHarness {
     /**
      * The two names a file saved by an older STEPSS carries.
      *
-     * <p>{@code record.dump} was renamed {@code record.init} and
-     * {@code observables.wizard} was dropped, both without a format bump and
-     * both without a compatibility read. That choice is only defensible while
+     * <p>{@code record.dump} (the earlier spelling of {@code record.init}) and
+     * {@code observables.wizard} are not read, without a format bump and
+     * without a compatibility read. That choice is only defensible while
      * the user is told, so the sentence they get is what this pins: the file
      * still loads, every other key still applies, and the initialisation tick
      * comes back cleared rather than silently carrying the old value.

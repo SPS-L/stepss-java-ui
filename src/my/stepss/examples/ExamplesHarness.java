@@ -143,7 +143,7 @@ public final class ExamplesHarness {
      * completeness check and then fail in the engine. The scenario is loaded
      * the way {@code applyExample} loads it, so this is also the check that the
      * shipped {@code .cfg} resolves against the directory it was extracted
-     * into, which is the whole reason the descriptor no longer transcribes it.
+     * into, which is the whole reason the descriptor does not transcribe it.
      */
     private static void checkInstalls(Example example) throws IOException {
         File dir = createTempDir("stepss-example-" + example.id());

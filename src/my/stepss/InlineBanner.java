@@ -18,18 +18,17 @@ import javax.swing.UIManager;
  * A line across the top of the window for things the application wants to say
  * but has no business interrupting for.
  *
- * <p>There were 76 modal dialogs and no other way to speak. Some of them are
- * genuine questions and some report failures that have to be acknowledged, but
- * a good number were the application announcing that it had succeeded, which
- * is the one case where a dialog costs a click and returns nothing: the user
+ * <p>Questions and failures that have to be acknowledged stay modal dialogs.
+ * The application announcing that it has succeeded does not: that is the one
+ * case where a dialog costs a click and returns nothing, because the user
  * asked for the thing, the thing happened, and now they have to dismiss a box
  * saying so.
  *
  * <p>A message lives exactly as long as the situation it describes. It stays
  * while the user reads it, and ends the moment they do something else, which
- * is what {@link #newAction} is for. The first version had no lifetime at all
- * and a warning outlived the problem it named, which is worse than a dialog:
- * a dialog is at least gone once dismissed. A confirmation additionally fades
+ * is what {@link #newAction} is for: a warning that outlives the problem it
+ * names is worse than a dialog, which is at least gone once dismissed. A
+ * confirmation additionally fades
  * on its own, so a success notice nobody acts on does not become furniture.
  */
 final class InlineBanner extends JPanel {
@@ -95,11 +94,10 @@ final class InlineBanner extends JPanel {
      * The user has begun doing something else, so whatever is on the banner is
      * now out of date.
      *
-     * <p>This exists because the first version had no lifetime at all. A
-     * message stayed until it was dismissed, so "No system data files are
-     * loaded" was still sitting above the tabs after the files had been loaded
-     * and the simulation had run: the status bar said the run had finished
-     * while the banner said it could not start. A banner reports the outcome
+     * <p>Without this a message stays until it is dismissed, so "No system
+     * data files are loaded" would still sit above the tabs after the files
+     * had been loaded and the simulation had run, contradicting the status
+     * bar. A banner reports the outcome
      * of the last thing that was asked for, and asking for something else has
      * to end it.
      *
@@ -127,9 +125,8 @@ final class InlineBanner extends JPanel {
      * The message as one line, with every run of whitespace as a single space.
      *
      * <p>Why this is needed. A {@code JLabel} given plain text draws one line
-     * and simply drops a {@code \n}, joining the words either side of it: the
-     * small-signal refusal came out as "given $SCHEME DE and$OMEGA_REF SYN, so
-     * the reason is elsewhere: usually a systemwith more states". The messages
+     * and simply drops a {@code \n}, joining the words either side of it
+     * ("a systemwith more states"). The messages
      * carry newlines because they are wrapped for a dialog, and several are
      * shared with one, so the wrapping is not the thing to remove.
      *

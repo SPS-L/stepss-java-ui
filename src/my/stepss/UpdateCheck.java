@@ -36,9 +36,9 @@ final class UpdateCheck {
      * <p>Through {@code URI} rather than {@code new URL(String)}, which JDK 20
      * deprecated. Both callers pass the releases constant, so the one
      * behavioural difference cannot be reached in practice: a syntactically
-     * bad string would now raise an unchecked {@code IllegalArgumentException}
-     * where the constructor raised a {@code MalformedURLException} that both
-     * of them catch. {@code toURL()} still throws that for a URI with no
+     * bad string raises an unchecked {@code IllegalArgumentException} where the
+     * constructor would raise a {@code MalformedURLException} that both of
+     * them catch. {@code toURL()} still throws that for a URI with no
      * scheme.
      */
     static String latestLocation(String releasesLatestUrl) throws IOException {
