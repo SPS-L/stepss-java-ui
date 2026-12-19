@@ -4,18 +4,21 @@ package my.stepss.ssa;
  * Builds the settings file a small-signal run is given after the case's own
  * data files.
  *
- * <p>The engine refuses the analysis under {@code $SCHEME IN}, and an engine
- * older than {@link EngineVersion#EITHER_FRAME_SINCE} refuses it under
- * {@code $OMEGA_REF COI} as well. Both are settings the case chose for its
- * time-domain runs, and {@code $OMEGA_REF COI} is the engine's own default, so
- * a case that never mentions the record lands on the value an older engine
- * refuses. Rather than making the user edit their solver settings and remember
+ * <p>An engine older than {@link EngineVersion#EITHER_FRAME_SINCE} refuses the
+ * analysis under {@code $OMEGA_REF COI}, and an engine that still has the
+ * integrated scheme refuses it under {@code $SCHEME IN}. Both are settings the
+ * case chose for its time-domain runs, and {@code $OMEGA_REF COI} is the
+ * engine's own default, so a case that never mentions the record lands on the
+ * value an older engine refuses. Rather than making the user edit their solver settings and remember
  * to put them back, the run is handed one extra data file carrying the records
  * it needs, read last.
  *
- * <p>A current engine needs {@code $SCHEME DE} alone. It analyses the case in
- * the reference frame the case set, and the two frames give one spectrum, so
- * the frame is left as the user chose it.
+ * <p>A current engine is given {@code $SCHEME DE} alone. It has only the
+ * decomposed scheme, accepts the record and refuses any other value when it
+ * reads the case's own settings, so a case that says {@code $SCHEME IN} stops
+ * there before this file is read. It analyses the case in the reference frame
+ * the case set, and the two frames give one spectrum, so the frame is left as
+ * the user chose it.
  *
  * <p>Read last is what makes it an override rather than a conflict.
  * {@code get_settings.f90} restores every default and then walks the records

@@ -124,14 +124,13 @@ above are simple, so they are safe to interpret.
 
 ## If nothing is produced
 
-Two settings are required, and `solveroptions.dat` already has both:
+One setting is required, and `solveroptions.dat` already has it:
 
 - **`$OMEGA_REF SYN`.** Under the default centre-of-inertia reference frame the
   analysis refuses, because reducing under COI would silently produce a
   plausible but wrong spectrum.
-- **`$SCHEME DE`.** The integrated scheme is not supported.
 
-**Run small-signal stability analysis** supplies both itself, as one extra data
+**Run small-signal stability analysis** supplies it itself, as one extra data
 file read after your own, so the button works on a case whose solver settings
 say otherwise and leaves those settings untouched for the next time-domain run.
 The two are yours to get right only on the command line and from Python, where

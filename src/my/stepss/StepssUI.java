@@ -3890,14 +3890,15 @@ public class StepssUI extends javax.swing.JFrame {
             String dstText = my.stepss.ssa.SsaDisturbance.text(base, analysisTime);
             FileUtils.writeStringToFile(dstFile, dstText, "UTF-8");
 
-            // The analysis is refused under $SCHEME IN, and an engine older
-            // than 3.88 refuses it under $OMEGA_REF COI too, which is the
-            // engine's default, so a case that says nothing about either
-            // lands on a refusal. The settings the run needs are generated
+            // An engine older than 3.88 refuses the analysis under
+            // $OMEGA_REF COI, which is the engine's default, and one that
+            // still has the integrated scheme refuses it under $SCHEME IN, so
+            // a case that says nothing about either lands on a refusal. The settings the run needs are generated
             // the way the disturbance above is and appended to the data
             // files, where being last makes them win; see SsaSettings. A
-            // current engine analyses the case in the frame the case set, so
-            // it is given $SCHEME DE alone. The user's own solver settings
+            // current engine has only the decomposed scheme and analyses the
+            // case in the frame the case set, so it is given $SCHEME DE alone,
+            // which it accepts. The user's own solver settings
             // file is never touched, so the next time-domain run is
             // unaffected by having analysed the case.
             boolean forceSyn = !my.stepss.ssa.EngineVersion
