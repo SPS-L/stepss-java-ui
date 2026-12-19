@@ -491,8 +491,8 @@ class ReleaseStillUploadingTest(BumpTestCase):
         self.assertEqual(original_toolchain, open(self.toolchain).read())
 
     def test_another_component_still_bumps(self):
-        # The 2026-12-18 shape: one component's dispatch arrives while another
-        # component's release is still uploading.
+        # One component's dispatch arrives while another component's release
+        # is still uploading.
         fake = self.upstream_with("v1.2.0", [], ramses_tag="v3.56")
         summary = bump.run(self.root, up=fake)
         self.assertEqual(["ramses"], [e["component"] for e in summary["changed"]])
