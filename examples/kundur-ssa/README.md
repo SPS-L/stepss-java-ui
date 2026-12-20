@@ -77,8 +77,7 @@ for dyn, basename in [('dyn.dat', 'ssa'), ('dyn_noPSS.dat', 'ssa_noPSS')]:
     res.electromechanical().table()
 ```
 
-`ssa.run` writes its own disturbance, so `eig.dst` and the two `cmd` files are
-not needed here. See the
+`ssa.run` writes its own disturbance, so `eig.dst` is not needed here. See the
 [`stepss.ssa` reference](https://stepss.sps-lab.org/python/api-reference/#stepssssa-small-signal-stability-analysis)
 for the filters and plots of the results it returns.
 
@@ -109,10 +108,15 @@ To find the inter-area mode by eye, look in `ssa_modes.dat` for the line whose
 frequency column is near 0.62 and whose imaginary part is positive. Its damping
 ratio is the fourth column.
 
-`ssa_pf.dat` then tells you which machines take part. The 1.085 Hz mode lists
-only G1 and G2, the 1.116 Hz mode only G3 and G4, and the inter-area mode lists
-all four. Machines whose participation falls below the reporting threshold are
-simply absent rather than listed as zero.
+The participation factors show which machines take part. The Python loop above
+writes those of the unstabilised case to `ssa_noPSS_pf.dat`, with each mode's
+factors scaled so that the largest is 1. G1 and G2 dominate the 1.085 Hz mode
+and G3 and G4 the 1.116 Hz mode; the other area's machines are listed too, with
+factors of at most 0.042. All four machines take part in the inter-area mode.
+The file holds every factor above `$PF_THRES`, 0.001 by default. From Python,
+`res.participation(mode)` returns only factors of at least 0.05, which here
+leaves the two machines of one area for each local mode; pass `floor=0` for
+everything in the file.
 
 ## Reading the simplicity flag
 
@@ -140,14 +144,17 @@ SYN`. Your solver settings are left untouched for the next time-domain run.
 `ssa.run` in Python adds the same kind of file, carrying `$SCHEME DE` only, and
 leaves the reference frame to the case.
 
-A refusal ends the run with code **78** and states the reason in the log; from
-Python, `ssa.run` raises it as a `RAMSESError` naming that code. A run that
-produced nothing and ended with 0 is a different problem, most likely an engine
-predating the `EIG` disturbance. The bundled engine is pinned by
-`ramses.version` in `versions.properties` and carries it; an engine you supplied
-yourself may not, and one that lacks `EIG` accepts the disturbance and writes no
-results files. The STEPSS status bar shows the engine in use and its version;
-from Python, `stepss.__ramses_version__` gives the bundled engine's version.
+When the analysis itself refuses, the run ends with code **78** and the log
+gives the reason; from Python, `ssa.run` raises a `RAMSESError` that reads
+"failed with the flag 78". A case that does not load, such as one naming a model
+the engine no longer has, stops before the analysis, and `ssa.run` then reports
+flag -1. A run that produced nothing and ended with 0 is a different problem,
+most likely an engine predating the `EIG` disturbance. The bundled engine is
+pinned by `ramses.version` in `versions.properties` and carries it; an engine
+you supplied yourself may not, and one that lacks `EIG` accepts the disturbance
+and writes no results files. The STEPSS status bar shows the engine in use and
+its version; from Python, `stepss.__ramses_version__` gives the bundled engine's
+version.
 
 Systems above `$EIG_MAX_STATES` states (default 5000) are also refused, with a
 message naming the limit. That is a deliberate ceiling: the reduced state matrix
@@ -163,16 +170,10 @@ is solved densely, which stops being practical at that size.
 | `solveroptions.dat` | Solver settings, including `$OMEGA_REF SYN` for engines older than 3.88 |
 | `obs.dat` | Observables selection |
 | `eig.dst` | Triggers the analysis at t = 0.001 s and stops at 0.010 s |
-| `cmd.txt` | Case file for the PSS variant |
-| `cmd_noPSS.txt` | Case file for the no-PSS variant |
 
 The two variants differ in exactly one parameter, the PSS1A gain `KS` on all
 four machines, so any difference in the results is attributable to the
 stabilisers alone.
-
-The trailing blank lines in the `cmd.txt` files are the empty run-time
-observable list. They are required: without them the engine reads past the end
-of the file and stops.
 
 ## Attribution
 
