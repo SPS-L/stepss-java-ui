@@ -5,35 +5,14 @@ participation factors and mode shapes of the Kundur two-area benchmark, with
 and without its power system stabilisers. The engine does the analysis itself;
 nothing external is invoked.
 
-The Analysis tab's **Perform small signal stability analysis** button runs the
-same thing this example runs from a terminal: it writes the disturbance below,
-runs the bundled engine, and then opens the results. It reports rather than
+The Analysis tab's **Run small-signal stability analysis** button runs the
+analysis that this example's `eig.dst` triggers: it writes an equivalent
+disturbance, runs the bundled engine, and then opens the results. It reports rather than
 failing silently if the analysis refused.
 
 ## What to do
 
-The case runs the engine directly, so it works from the GUI's working directory
-or from a terminal.
-
-### From a terminal
-
-Extract or locate the bundled engine (the STEPSS window writes it into its
-working directory as `dynsim`, or `dynsim.exe` on Windows), then:
-
-```sh
-# With the stabilisers
-dynsim -t cmd.txt
-
-# Without them, in a separate directory so the results do not overwrite
-mkdir noPSS && cd noPSS
-cp ../lf.dat ../dyn_noPSS.dat ../solveroptions.dat ../obs.dat ../eig.dst ../cmd_noPSS.txt .
-dynsim -t cmd_noPSS.txt
-```
-
-**Run each variant in its own directory.** Both write results files named from
-the basename in `eig.dst`, so a second run in the same directory overwrites the
-first. Start each run in a clean directory: a stale `obs.trj` or `.trace` from
-an aborted run can make the next run fail in a way that looks unrelated.
+Run the case from the STEPSS window or from Python.
 
 ### From the STEPSS window
 
@@ -74,12 +53,38 @@ second run overwriting the files on disk does not disturb the first window.
 To come back to a run in a later session, **Save dynamic Jacobian...** writes it
 as an archive and **Load dynamic Jacobian...** opens it again, in a window of
 its own like any other. The archive is the way back: results sitting loose in a
-directory, from a run made at a terminal for instance, are not something the
-interface opens.
+directory, such as those from a Python run, are not something the interface
+opens.
+
+### From Python
+
+With the `stepss` package installed, run this from the example directory. It
+analyses both variants, each under its own basename, so the two sets of results
+files live side by side:
+
+```python
+import stepss
+from stepss import ssa
+
+for dyn, basename in [('dyn.dat', 'ssa'), ('dyn_noPSS.dat', 'ssa_noPSS')]:
+    case = stepss.cfg()
+    case.addData('lf.dat')
+    case.addData(dyn)
+    case.addData('solveroptions.dat')
+    case.addObs('obs.dat')
+    case.addTrj('obs.trj')
+    res = ssa.run(case, basename=basename)
+    res.electromechanical().table()
+```
+
+`ssa.run` writes its own disturbance, so `eig.dst` and the two `cmd` files are
+not needed here. See the
+[`stepss.ssa` reference](https://stepss.sps-lab.org/python/api-reference/#stepssssa-small-signal-stability-analysis)
+for the filters and plots of the results it returns.
 
 ## What to expect
 
-Each run exits **0** and writes three files:
+Each run ends with code **0** and writes three files:
 
 | File | Contents |
 |---|---|
@@ -131,16 +136,18 @@ refuses the analysis under `COI`.
 
 **Run small-signal stability analysis** adds one extra data file, read after
 your own, with `$SCHEME DE` and, for an engine older than 3.88, `$OMEGA_REF
-SYN`. Your solver settings are left untouched for the next time-domain run. On
-the command line and from Python nothing is added to what you list.
+SYN`. Your solver settings are left untouched for the next time-domain run.
+`ssa.run` in Python adds the same kind of file, carrying `$SCHEME DE` only, and
+leaves the reference frame to the case.
 
-A refusal exits with code **78** and states the reason in the log, so a run
-that produced nothing and exited 0 is a different problem, most likely an engine
+A refusal ends the run with code **78** and states the reason in the log; from
+Python, `execSim` raises it as a `RAMSESError` naming that code. A run that
+produced nothing and ended with 0 is a different problem, most likely an engine
 predating the `EIG` disturbance. The bundled engine is pinned by
 `ramses.version` in `versions.properties` and carries it; an engine you supplied
 yourself may not, and one that lacks `EIG` accepts the disturbance and writes no
-results files. Read the banner of `dynsim` run with no arguments to see which
-you have.
+results files. The STEPSS status bar shows the engine in use and its version;
+from Python, `stepss.__ramses_version__` gives the bundled engine's version.
 
 Systems above `$EIG_MAX_STATES` states (default 5000) are also refused, with a
 message naming the limit. That is a deliberate ceiling: the reduced state matrix
