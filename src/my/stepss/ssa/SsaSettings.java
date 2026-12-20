@@ -13,12 +13,10 @@ package my.stepss.ssa;
  * to put them back, the run is handed one extra data file carrying the records
  * it needs, read last.
  *
- * <p>A current engine is given {@code $SCHEME DE} alone. It has only the
- * decomposed scheme, accepts the record and refuses any other value when it
- * reads the case's own settings, so a case that says {@code $SCHEME IN} stops
- * there before this file is read. It analyses the case in the reference frame
- * the case set, and the two frames give one spectrum, so the frame is left as
- * the user chose it.
+ * <p>A current engine is given {@code $SCHEME DE} alone, which it accepts and
+ * which overrides a {@code $SCHEME IN} in the case's own settings. It analyses
+ * the case in the reference frame the case set, and the two frames give one
+ * spectrum, so the frame is left as the user chose it.
  *
  * <p>Read last is what makes it an override rather than a conflict.
  * {@code get_settings.f90} restores every default and then walks the records
