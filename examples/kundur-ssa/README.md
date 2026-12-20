@@ -124,19 +124,17 @@ above are simple, so they are safe to interpret.
 
 ## If nothing is produced
 
-One setting is required, and `solveroptions.dat` already has it:
+No setting is required with the bundled engine. It analyses the case under
+either reference frame, `$OMEGA_REF SYN` or the default `COI`, and the two give
+one spectrum. `solveroptions.dat` sets `SYN` because an engine older than 3.88
+refuses the analysis under `COI`.
 
-- **`$OMEGA_REF SYN`.** Under the default centre-of-inertia reference frame the
-  analysis refuses, because reducing under COI would silently produce a
-  plausible but wrong spectrum.
+**Run small-signal stability analysis** adds one extra data file, read after
+your own, with `$SCHEME DE` and, for an engine older than 3.88, `$OMEGA_REF
+SYN`. Your solver settings are left untouched for the next time-domain run. On
+the command line and from Python nothing is added to what you list.
 
-**Run small-signal stability analysis** supplies it itself, as one extra data
-file read after your own, so the button works on a case whose solver settings
-say otherwise and leaves those settings untouched for the next time-domain run.
-The two are yours to get right only on the command line and from Python, where
-nothing is added to what you list.
-
-Both refusals exit with code **78** and state the reason in the log, so a run
+A refusal exits with code **78** and states the reason in the log, so a run
 that produced nothing and exited 0 is a different problem, most likely an engine
 predating the `EIG` disturbance. The bundled engine is pinned by
 `ramses.version` in `versions.properties` and carries it; an engine you supplied
@@ -155,7 +153,7 @@ is solved densely, which stops being practical at that size.
 | `lf.dat` | Power flow: buses, lines, transformers, operating point |
 | `dyn.dat` | Dynamic data with the PSS enabled (`KSTAB = 20.0`) |
 | `dyn_noPSS.dat` | Identical except `KSTAB = 0.0` on all four exciters |
-| `solveroptions.dat` | Solver settings, including the two required above |
+| `solveroptions.dat` | Solver settings, including `$OMEGA_REF SYN` for engines older than 3.88 |
 | `obs.dat` | Observables selection |
 | `eig.dst` | Triggers the analysis at t = 0.001 s and stops at 0.010 s |
 | `cmd.txt` | Case file for the PSS variant |
