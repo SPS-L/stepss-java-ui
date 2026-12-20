@@ -129,14 +129,14 @@ The jar embeds the toolchain executables for the platform it runs on and extract
 
 | Tool | Role | Windows | Linux | macOS (Apple Silicon) |
 |---|---|---|---|---|
-| RAMSES (`dynsim`) | Dynamic simulation | yes | yes | yes |
+| RAMSES | Dynamic simulation | yes | yes | yes |
 | Helios | Power flow | yes | yes | yes |
 | DYNGRAPH | Curve extraction | yes | yes | yes |
 | CODEGEN | Model generation | yes | yes | yes |
 | Model compilation | Custom models | yes (MSYS2/MinGW) | yes (gfortran) | yes (Homebrew gcc) |
 | Data file editing | OS default editor | yes | yes | yes |
 
-DYNGRAPH is the same console program on all three platforms, and Extract Curves drives it without a terminal window: STEPSS reads the trajectory's observables with `dyngraph --list`, presents them in a selection dialog, drives the extraction through a generated command file (`-t`), and then draws the extracted curves itself. Running DYNGRAPH by hand, outside STEPSS, gives the console prompts.
+DYNGRAPH is the same program on all three platforms, and STEPSS runs it for you. **Extract curves** asks it for the trajectory's observables, presents them in a selection dialog, has it extract the ones you choose, and then STEPSS draws them in a curve window.
 
 The bundled RAMSES runs limited (up to 1000 buses, 2 cores) unless a `LICENSE` record is supplied among the data files. There is only one engine build; the limit is lifted by the licence the engine itself reads, not by a different binary, so STEPSS cannot tell which of the two you are running and does not claim to. The engine's own banner in the simulation output reports it.
 
