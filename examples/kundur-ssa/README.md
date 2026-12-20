@@ -7,8 +7,8 @@ nothing external is invoked.
 
 The Analysis tab's **Run small-signal stability analysis** button runs the
 analysis that this example's `eig.dst` triggers: it writes an equivalent
-disturbance, runs the bundled engine, and then opens the results. It reports rather than
-failing silently if the analysis refused.
+disturbance, runs the bundled engine, and then opens the results. It reports
+rather than failing silently if the analysis refused.
 
 ## What to do
 
@@ -27,7 +27,7 @@ Run the case from the STEPSS window or from Python.
    operating point, which is what this example is about. A larger value runs
    the simulation to that time with no events first and linearises there
    instead, which is useful when the initialisation has a slow transient to
-   settle. With no disturbance in between, both give the same spectrum.
+   settle. This case starts in steady state, so both give the same spectrum.
 4. Press **Run small-signal stability analysis**.
 5. A results window opens on the run. It lists the modes with their damping
    ratios and frequencies, and for the mode you select shows the participation
@@ -84,7 +84,7 @@ for the filters and plots of the results it returns.
 
 ## What to expect
 
-Each run ends with code **0** and writes three files:
+Each run succeeds and writes three files:
 
 | File | Contents |
 |---|---|
@@ -141,7 +141,7 @@ SYN`. Your solver settings are left untouched for the next time-domain run.
 leaves the reference frame to the case.
 
 A refusal ends the run with code **78** and states the reason in the log; from
-Python, `execSim` raises it as a `RAMSESError` naming that code. A run that
+Python, `ssa.run` raises it as a `RAMSESError` naming that code. A run that
 produced nothing and ended with 0 is a different problem, most likely an engine
 predating the `EIG` disturbance. The bundled engine is pinned by
 `ramses.version` in `versions.properties` and carries it; an engine you supplied
