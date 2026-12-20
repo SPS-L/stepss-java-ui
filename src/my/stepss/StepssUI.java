@@ -4325,7 +4325,7 @@ public class StepssUI extends javax.swing.JFrame {
                         return;
                     }
                 }
-                File srcFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trj");
+                File srcFile = new File(myTempDir, RunOutputs.TRAJECTORY);
                 if (!srcFile.exists()) {
                     JOptionPane.showMessageDialog(this, "<html>Trajectory file not found. Sorry. Report this.</html>", "Error", JOptionPane.ERROR_MESSAGE);
                 } else {
@@ -4344,17 +4344,15 @@ public class StepssUI extends javax.swing.JFrame {
         }
         // The single trajectory contract: a saved .trj is copied here on
         // load, so the picker needs no file chooser of its own.
-        final File trajectory = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trj");
+        final File trajectory = new File(myTempDir, RunOutputs.TRAJECTORY);
         if (!trajectory.exists()) {
             // Checked before --list ever runs, not inferred from its exit
             // status afterwards: a missing trajectory and a too-old
             // DYNGRAPH binary both exit non-zero with empty stdout (see
             // openPickerFromListing), so without this upfront check a
-            // simulation that aborted before writing output.trj - reachable
-            // in normal use, since runSimulationActionPerformed enables this
-            // button on the "Save output trajectories" checkbox alone, not
-            // on the file existing - would be misreported as an unsupported
-            // binary.
+            // missing trajectory would be misreported as an unsupported
+            // binary. The button is enabled only when output.trj is on
+            // disk, and this check stays for a file removed since.
             JOptionPane.showMessageDialog(this,
                     "<html>No trajectory was found to extract curves from:<br>"
                     + escapeHtml(trajectory.getAbsolutePath())
@@ -4891,6 +4889,20 @@ public class StepssUI extends javax.swing.JFrame {
             command = new CommandLine(ramsesExec.getAbsolutePath());
         }
 
+        // Before anything below records this run as the one in progress. See
+        // RunOutputs. Read once, so that the box changing during the run does
+        // not change which trajectory the buttons are offered on afterwards.
+        final boolean saveTrajectory = saveOutputTrajButton.isSelected();
+        if (!RunOutputs.clearPreviousRun(myTempDir, timeDomain && saveTrajectory)) {
+            banner.warn("The previous run's " + RunOutputs.TRAJECTORY + " is still in\n"
+                    + myTempDir.getAbsolutePath() + " and could not be removed.\n\n"
+                    + "It would be read as this run's, so the simulation was not"
+                    + " started. Delete it, or close what holds it open, and run again.");
+            return;
+        }
+        runDyngraphButton.setEnabled(false);
+        saveTrajToFileButton.setEnabled(false);
+
         command.addArgument("-t" + myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "cmd.txt");
         // Turns on the engine's stop listener; an older engine ignores it.
         command.addArgument(StopChannel.FLAG);
@@ -4956,8 +4968,6 @@ public class StepssUI extends javax.swing.JFrame {
             started = true;
             statusBar.running("Simulating");
             runSimulation.setEnabled(false);
-            runDyngraphButton.setEnabled(false);
-            saveTrajToFileButton.setEnabled(false);
         } catch (IOException ex) {
             Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -5069,14 +5079,11 @@ public class StepssUI extends javax.swing.JFrame {
                         runWatchdog = null;
                     }
                     runSimulation.setEnabled(true);
-                    saveTrajToFileButton.setEnabled(true);
-                    if (saveOutputTrajButton.isSelected()) {
-                        saveTrajToFileButton.setEnabled(true);
-                        runDyngraphButton.setEnabled(true);
-                    } else {
-                        saveTrajToFileButton.setEnabled(false);
-                        runDyngraphButton.setEnabled(false);
-                    }
+                    // On the file, not on how the run ended. See RunOutputs.
+                    boolean trajectory = saveTrajectory
+                            && RunOutputs.hasTrajectory(myTempDir);
+                    saveTrajToFileButton.setEnabled(trajectory);
+                    runDyngraphButton.setEnabled(trajectory);
                 });
             }
         }).start();
