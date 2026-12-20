@@ -29,6 +29,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.logging.Level;
@@ -638,7 +639,7 @@ public class StepssUI extends javax.swing.JFrame {
      * The one place that says which controls a saved scenario is made of.
      *
      * <p>The set is not a judgement call: it is exactly what
-     * {@link #createCommandFile()} and {@link #createPFCCommandFile()} read to
+     * {@link #createCommandFile()} and {@link #createPFCCommandFile} read to
      * write {@code cmd.txt} and {@code PFCcmd.txt}, so a scenario that
      * round-trips is a run that reproduces. Adding a control to either writer
      * without adding it here is how a scenario silently stops describing the
@@ -2739,7 +2740,7 @@ public class StepssUI extends javax.swing.JFrame {
             BufferedWriter out = new BufferedWriter(ryt);
             out.write("");
             out.flush();
-            if (noSystemDataLoaded()) {
+            if (noSystemDataLoaded(dataFileList)) {
                 out.close();
                 return "No system data files are loaded. Add at least one on the System Data tab.";
             }
@@ -2890,8 +2891,8 @@ public class StepssUI extends javax.swing.JFrame {
      * plainly showed its path. Add Helios results to data writes row ten and
      * nothing else, so it could produce that refusal on its own.
      */
-    private boolean noSystemDataLoaded() {
-        for (JTextField s : dataFileList) {
+    private static boolean noSystemDataLoaded(List<JTextField> rows) {
+        for (JTextField s : rows) {
             if (!s.getText().isEmpty()) {
                 return false;
             }
@@ -3011,17 +3012,18 @@ public class StepssUI extends javax.swing.JFrame {
      * boolean and a dialog of its own, so the caller can say it once, in
      * the banner, instead of two dialogs for one mistake.
      */
-    private String createPFCCommandFile() {
+    private static String createPFCCommandFile(List<JTextField> rows, JTextField diagram,
+            File workDir) {
         try {
-            FileWriter ryt = new FileWriter(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "PFCcmd.txt");
+            FileWriter ryt = new FileWriter(workDir.getAbsolutePath() + System.getProperty("file.separator") + "PFCcmd.txt");
             BufferedWriter out = new BufferedWriter(ryt);
             out.write("");
             out.flush();
-            if (noSystemDataLoaded()) {
+            if (noSystemDataLoaded(rows)) {
                 out.close();
                 return "No system data files are loaded. Add at least one on the System Data tab.";
             }
-            for (JTextField s : dataFileList) {
+            for (JTextField s : rows) {
                 if (!s.getText().equals("")) {
                     out.append(s.getText());
                     out.newLine();
@@ -3074,7 +3076,7 @@ public class StepssUI extends javax.swing.JFrame {
             // and treats its appearance as the run being finished. Rendering
             // after it would fire that sentinel while the diagram was still
             // being written.
-            String template = fileDiagram.getText();
+            String template = diagram.getText();
             if (!template.isEmpty()) {
                 File templateFile = new File(template);
                 // Checked here rather than left to Helios, because Helios
@@ -3092,7 +3094,7 @@ public class StepssUI extends javax.swing.JFrame {
                             + " does not exist. Choose another on the System Data tab,"
                             + " or clear the slot.";
                 }
-                if (sameFile(templateFile, new File(myTempDir, DIAGRAM_OUTPUT))) {
+                if (sameFile(templateFile, new File(workDir, DIAGRAM_OUTPUT))) {
                     out.close();
                     return "The one-line diagram template is the file the power"
                             + " flow writes its result to, so running would"
@@ -3845,7 +3847,7 @@ public class StepssUI extends javax.swing.JFrame {
             // refuses this too, but it does so from inside the run, which is
             // past the point where the previous results under this basename
             // have already been cleared; see below for why they have to be.
-            if (noSystemDataLoaded()) {
+            if (noSystemDataLoaded(dataFileList)) {
                 banner.warn("No system data files are loaded."
                         + " Add at least one on the System Data tab.");
                 return;
@@ -5389,7 +5391,7 @@ public class StepssUI extends javax.swing.JFrame {
 
     /**
      * Deletes every file a previous power-flow run may have left in
-     * {@code myTempDir}: the four legacy-named .res exports, the in_svc.res
+     * {@code workDir}: the four legacy-named .res exports, the in_svc.res
      * and in_flow.res exports added for helios' per-table export mechanism,
      * the in_volt_trfo.dat file whose appearance signals a completed run (see
      * the completion thread in {@link #runPFActionPerformed}), and
@@ -5398,13 +5400,13 @@ public class StepssUI extends javax.swing.JFrame {
      * results, diagram included, looking like they belong to the run just
      * made.
      */
-    private void deletePFCResultFiles() {
+    private static void deletePFCResultFiles(File workDir) {
         String[] resultFiles = {
             "in_net.res", "in_trfo.res", "in_gen.res", "in_bal.res",
             "in_svc.res", "in_flow.res", "in_volt_trfo.dat", DIAGRAM_OUTPUT
         };
         for (String name : resultFiles) {
-            Path p = Paths.get(myTempDir.getAbsolutePath(), name);
+            Path p = Paths.get(workDir.getAbsolutePath(), name);
             if (Files.exists(p)) {
                 try {
                     Files.delete(p);
@@ -5415,14 +5417,49 @@ public class StepssUI extends javax.swing.JFrame {
         }
     }
 
+    /**
+     * Gets {@code workDir} ready for a power-flow run: empties the last of
+     * {@code rows}, writes PFCcmd.txt from them, and deletes the previous
+     * run's results. Returns null on success, or why the command file could
+     * not be written, on the convention of {@link #createPFCCommandFile}.
+     *
+     * <p>The command file must not name a file this method deletes. The last
+     * row is row ten, which Add Helios results to data points at
+     * in_volt_trfo.dat in {@code workDir}, and {@link #deletePFCResultFiles}
+     * removes that file, so the row is emptied before the command file is
+     * written, or Helios is handed a data file that is gone by the time it
+     * starts.
+     *
+     * <p>A refused run puts the row back. It holds the power-flow
+     * initialisation file the next dynamic run reads, and a refusal must not
+     * drop it from that run unnoticed.
+     */
+    static String preparePowerFlowRun(List<JTextField> rows, JTextField diagram, File workDir) {
+        JTextField solutionRow = rows.get(rows.size() - 1);
+        String solution = solutionRow.getText();
+        solutionRow.setText("");
+        String problem = createPFCCommandFile(rows, diagram, workDir);
+        if (problem != null) {
+            solutionRow.setText(solution);
+            return problem;
+        }
+        deletePFCResultFiles(workDir);
+        return null;
+    }
+
     private void runPFActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_runPFActionPerformed
-        String problem = createPFCCommandFile();
+        // Before preparePowerFlowRun, which empties row ten and deletes the
+        // previous results: a run refused here leaves both as they were.
+        if (heliosExec == null || !heliosExec.exists()) {
+            JOptionPane.showMessageDialog(this, "<html>The file <B>helios</B> does not exist.</html>", "Executable not found!", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        String problem = preparePowerFlowRun(dataFileList, fileDiagram, myTempDir);
         if (problem != null) {
             banner.warn(problem);
             return;
         }
-        CommandLine command;
-        fileData10.setText("");
+        CommandLine command = new CommandLine(heliosExec.getAbsolutePath());
 
         // No loadOutputActionPerformed / savedOutputBool here. That pair
         // belongs to runSimulationActionPerformed: both act on the Dynamic
@@ -5437,25 +5474,18 @@ public class StepssUI extends javax.swing.JFrame {
         // the previous run would still be sitting there for the load buttons
         // to display as if it belonged to the run just made. Clearing the
         // pane and disabling every result-loading button up front (reusing
-        // the same reset the "Clear All" button performs) and deleting every
-        // prior result file means nothing stale can survive into this run;
+        // the same reset the "Clear All" button performs), together with
+        // preparePowerFlowRun deleting every prior result file above, means
+        // nothing stale can survive into this run;
         // the completion thread below re-enables the buttons once helios'
         // own export produces fresh files.
         clearPFCOutputActionPerformed(evt);
-        deletePFCResultFiles();
         powerFlowRun++;
 
         // helios prints its banner only on the interactive path, so a -t run
         // opens the console on whatever the first data file has to say. Put it
         // back here, where the console is already ours and already empty.
         pfcPane.append(HeliosLog.BANNER);
-
-        if (heliosExec == null || !heliosExec.exists()) {
-            JOptionPane.showMessageDialog(this, "<html>The file <B>helios</B> does not exist.</html>", "Executable not found!", JOptionPane.ERROR_MESSAGE);
-            return;
-        } else {
-            command = new CommandLine(heliosExec.getAbsolutePath());
-        }
 
         // helios matches "-t" as its own argv token and takes the path as the next
         // one; the concatenated Fortran form "-t<path>" is never recognised.
