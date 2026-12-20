@@ -83,7 +83,7 @@ Each run exits **0** and writes three files:
 
 | File | Contents |
 |---|---|
-| `ssa_modes.dat` | One line per mode: index, real and imaginary parts, damping ratio, frequency in Hz, a dominance flag and a simplicity flag |
+| `ssa_modes.dat` | One line per mode: index, real and imaginary parts, damping ratio, frequency in Hz and a simplicity flag |
 | `ssa_pf.dat` | Participation factors, one line per mode and state, with the family, device and variable name inlined |
 | `ssa_ms.dat` | Mode shapes: magnitude and angle of each machine's rotor speed |
 
