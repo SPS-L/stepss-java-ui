@@ -158,16 +158,16 @@ is solved densely, which stops being practical at that size.
 | File | Purpose |
 |---|---|
 | `lf.dat` | Power flow: buses, lines, transformers, operating point |
-| `dyn.dat` | Dynamic data with the PSS enabled (`KSTAB = 20.0`) |
-| `dyn_noPSS.dat` | Identical except `KSTAB = 0.0` on all four exciters |
+| `dyn.dat` | Dynamic data: ST1C exciters, IEEEG1 governors and PSS1A stabilisers enabled (`KS = 20.0`) |
+| `dyn_noPSS.dat` | Identical except `KS = 0.0` on all four PSS1A stabilisers |
 | `solveroptions.dat` | Solver settings, including `$OMEGA_REF SYN` for engines older than 3.88 |
 | `obs.dat` | Observables selection |
 | `eig.dst` | Triggers the analysis at t = 0.001 s and stops at 0.010 s |
 | `cmd.txt` | Case file for the PSS variant |
 | `cmd_noPSS.txt` | Case file for the no-PSS variant |
 
-The two variants differ in exactly one parameter, the PSS gain `KSTAB` on all
-four exciters, so any difference in the results is attributable to the
+The two variants differ in exactly one parameter, the PSS1A gain `KS` on all
+four machines, so any difference in the results is attributable to the
 stabilisers alone.
 
 The trailing blank lines in the `cmd.txt` files are the empty run-time
