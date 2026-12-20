@@ -455,6 +455,7 @@ public class StepssUI extends javax.swing.JFrame {
         content.add(pathRow(loadSSADir, ssaDirectory), stretch(row++));
         content.add(leftRow(ssaBasenameLabel, ssaBasename, ssaTimeLabel, ssaTime),
                 span(row++));
+        content.add(ssaTimeHint, span(row++));
         content.add(ssaEngineNote, span(row++));
         content.add(ActionBar.create()
                 .add(ssaButton1)
@@ -2355,7 +2356,7 @@ public class StepssUI extends javax.swing.JFrame {
         ssaTimeLabel.setName("ssaTimeLabel"); // NOI18N
 
         ssaTime.setText("0.001");
-        ssaTime.setToolTipText("When to linearise. The default analyses the initial operating point; a later time runs an event-free simulation to that point first.");
+        ssaTime.setToolTipText("When to linearise: the run simulates with no disturbances up to this time, then analyses the point reached. Use a later time when the model does not start in steady state.");
         ssaTime.setName("ssaTime"); // NOI18N
 
         ssaEngineNote.setText("This engine writes the older results format; only its dominant modes get participation factors and mode shapes.");
@@ -6856,6 +6857,18 @@ public class StepssUI extends javax.swing.JFrame {
     private final JButton clearSsaOutput = new JButton("Clear output");
     private final JButton saveSsaOutput = new JButton("Save output...");
     private final JLabel ssaOutputHeading = new JLabel("Output");
+
+    /**
+     * A worked example of the analysis time, always on screen under the
+     * field, because a tooltip is not where anyone looks when a field is
+     * unfamiliar. Built from {@link my.stepss.ssa.SsaDisturbance#MIN_TIME} so
+     * it names the default the field actually starts at.
+     */
+    private final JLabel ssaTimeHint = new JLabel(String.format(
+            java.util.Locale.ROOT,
+            "%s s analyses the initial operating point. 10 s first runs 10 s"
+            + " with no disturbances, for a model that needs time to settle.",
+            my.stepss.ssa.SsaDisturbance.MIN_TIME));
     private File[] codeGenFiles = null;
     private JFileChooser mfileChooser = new JFileChooser();
     // Variables declaration - do not modify//GEN-BEGIN:variables

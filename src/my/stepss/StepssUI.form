@@ -1793,7 +1793,7 @@
                 <Component class="javax.swing.JTextField" name="ssaTime">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="0.001"/>
-                    <Property name="toolTipText" type="java.lang.String" value="When to linearise. The default analyses the initial operating point; a later time runs an event-free simulation to that point first."/>
+                    <Property name="toolTipText" type="java.lang.String" value="When to linearise: the run simulates with no disturbances up to this time, then analyses the point reached. Use a later time when the model does not start in steady state."/>
                     <Property name="name" type="java.lang.String" value="ssaTime" noResource="true"/>
                   </Properties>
                 </Component>
