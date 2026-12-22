@@ -31,6 +31,7 @@ public final class CompileHarness {
         checkCompilerSelection();
         checkExtraDirectorySearch();
         checkMsysCandidates();
+        checkHomebrewPathEntry();
         checkKitResetMessage();
         checkGuardFailureClearsBuiltExecutable();
         checkExtractionOrder();
@@ -304,6 +305,21 @@ public final class CompileHarness {
         } finally {
             deleteRecursively(dir);
         }
+    }
+
+    /**
+     * An application started from Finder or the Dock does not get the PATH of
+     * the user's shell, so Homebrew's directory has to be among the entries
+     * searched for the compiler and prepended to the build's PATH. Linux adds
+     * nothing: its toolchain is in the system directories.
+     */
+    private static void checkHomebrewPathEntry() {
+        expect("macOS searches Homebrew's directory for the toolchain",
+                Collections.singletonList("/opt/homebrew/bin"),
+                FortranToolchain.extraPathEntries(Platform.MACOS_ARM64));
+        expect("Linux adds no directory to PATH",
+                Collections.<String>emptyList(),
+                FortranToolchain.extraPathEntries(Platform.LINUX_X86_64));
     }
 
     /**

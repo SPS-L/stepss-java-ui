@@ -206,7 +206,9 @@ public final class ModelCompiler {
      * Child environment for make. On Windows the MSYS2 directories are
      * prepended so make, gfortran, OpenBLAS and the bash that check-deps needs
      * are all resolvable even when STEPSS was launched outside an MSYS2 shell.
-     * Returns null elsewhere, which Commons Exec reads as "inherit".
+     * On macOS Homebrew's directory is prepended, for an application started
+     * from Finder. Returns null on Linux, which Commons Exec reads as
+     * "inherit".
      */
     private Map buildEnvironment() throws IOException {
         List<String> extra = FortranToolchain.extraPathEntries(platform);

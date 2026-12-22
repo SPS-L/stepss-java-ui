@@ -333,7 +333,19 @@ public final class FortranToolchain {
         }
     }
 
-    /** Directories prepended to PATH for the build, so MSYS2's tools are found. */
+    /** Where Homebrew links its executables on Apple silicon. */
+    static final String HOMEBREW_BIN = "/opt/homebrew/bin";
+
+    /**
+     * Directories prepended to PATH for the build, so the toolchain is found
+     * when it sits outside the PATH this process was started with.
+     *
+     * <p>On Windows these are MSYS2's tool directories. On macOS it is
+     * Homebrew's: an application started from Finder or the Dock gets
+     * {@code /usr/bin:/bin:/usr/sbin:/sbin} and not the PATH of the user's
+     * shell, so gfortran, and the {@code brew} that the kit's Makefile asks
+     * for the OpenBLAS prefix, are both invisible without it.
+     */
     public static List<String> extraPathEntries(Platform p) {
         List<String> out = new ArrayList<String>();
         if (p.isWindows()) {
@@ -342,6 +354,8 @@ public final class FortranToolchain {
                 out.add(new File(roots.get(i), "mingw64\\bin").getAbsolutePath());
                 out.add(new File(roots.get(i), "usr\\bin").getAbsolutePath());
             }
+        } else if (p == Platform.MACOS_ARM64) {
+            out.add(HOMEBREW_BIN);
         }
         return out;
     }
