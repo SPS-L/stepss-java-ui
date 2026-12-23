@@ -4,6 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
+import java.util.stream.Collectors;
+import javax.swing.JTextField;
 
 /**
  * Headless checks for what a simulation run does with the previous run's
@@ -25,6 +28,10 @@ public final class RunOutputsCheck {
         checkARunThatWritesNothingLeavesNoTrajectory();
         checkARunWithoutATrajectoryKeepsTheLastOne();
         checkAnUndeletableTrajectoryIsReported();
+        checkOnlyWhatTheRunWritesIsListed();
+        checkALoadedFileTheRunWritesRefusesIt();
+        checkClearDeletesOnlyTheRunsOwnTraces();
+        checkTheEngineCanReadWhereItsInputIs();
 
         System.out.println(failures == 0 ? "ALL RUN OUTPUTS CHECKS PASSED"
                 : failures + " RUN OUTPUTS CHECK(S) FAILED");
@@ -100,6 +107,74 @@ public final class RunOutputsCheck {
                 !RunOutputs.clearPreviousRun(dir, true));
         check("a directory named output.trj is not offered as a trajectory",
                 !RunOutputs.hasTrajectory(dir));
+    }
+
+    /** A name the run does not write must not refuse it. */
+    private static void checkOnlyWhatTheRunWritesIsListed() {
+        File dir = new File("work");
+        check("a run that saves nothing writes nothing",
+                RunOutputs.written(dir, false, false, false, false, false).isEmpty());
+        check("the trajectory", names(RunOutputs.written(dir, true, false, false, false, false))
+                .equals(List.of("output.trj")));
+        check("the traces", names(RunOutputs.written(dir, false, true, true, true, false))
+                .equals(List.of("init.trace", "cont.trace", "disc.trace")));
+        check("the run-time curves", names(RunOutputs.written(dir, false, false, false, false, true))
+                .equals(List.of("temp_display.cur", "temp_display.plt")));
+    }
+
+    private static void checkALoadedFileTheRunWritesRefusesIt() throws IOException {
+        File dir = previousRun();
+        List<File> written = RunOutputs.written(dir, true, true, true, true, true);
+        for (File file : written) {
+            touch(file);
+            JTextField absolute = new JTextField(file.getAbsolutePath());
+            String problem = StepssUI.loadedFileProblem(List.of(absolute), dir, written);
+            check(file.getName() + " loaded refuses the run and is named",
+                    problem != null && problem.contains(file.getName()));
+            check(file.getName() + " loaded by bare name refuses the run",
+                    StepssUI.loadedFileProblem(List.of(new JTextField(file.getName())),
+                            dir, written) != null);
+        }
+        check("other loaded files and empty fields let the run start",
+                StepssUI.loadedFileProblem(List.of(new JTextField(),
+                        new JTextField(new File(dir, "cmd.txt").getAbsolutePath())),
+                        dir, written) == null);
+    }
+
+    private static void checkClearDeletesOnlyTheRunsOwnTraces() throws IOException {
+        File dir = previousRun();
+        File cont = new File(dir, "cont.trace");
+        File init = new File(dir, "init.trace");
+        File disc = new File(dir, "disc.trace");
+        touch(disc);
+
+        StepssUI.deleteTraces(List.of(cont, init),
+                List.of(new JTextField(init.getAbsolutePath())), dir);
+        check("a trace the run wrote is deleted", !cont.exists());
+        check("a trace loaded since is kept", init.isFile());
+        check("a trace no run wrote is kept", disc.isFile());
+
+        StepssUI.deleteTraces(List.of(init), List.of(), new File(dir, "another"));
+        check("a trace in a working directory left since is kept", init.isFile());
+    }
+
+    /**
+     * The engine cannot open every path outside ASCII on Windows, and the
+     * temporary directory there carries the user's name.
+     */
+    private static void checkTheEngineCanReadWhereItsInputIs() {
+        File work = new File("/cases/nordic");
+        File plain = new File("/tmp/stepssTools1");
+        check("the GUI's directory is used when its path is ASCII",
+                StepssUI.engineInput(plain, work, "cmd.txt").equals(new File(plain, "cmd.txt")));
+        File greek = new File("/Users/\u03a0\u03ad\u03c4\u03c1\u03bf\u03c2/stepssTools1");
+        File used = StepssUI.engineInput(greek, work, "cmd.txt");
+        check("the working directory is used when it is not", work.equals(used.getParentFile()));
+        check("under a name that is not the user's cmd.txt", !used.getName().equals("cmd.txt"));
+    }
+
+    private static List<String> names(List<File> files) {
+        return files.stream().map(File::getName).collect(Collectors.toList());
     }
 
     private static void touch(File f) throws IOException {

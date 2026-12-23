@@ -26,11 +26,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -2738,7 +2742,7 @@ public class StepssUI extends javax.swing.JFrame {
      */
     private String createCommandFile() {
         try {
-            FileWriter ryt = new FileWriter(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "cmd.txt");
+            FileWriter ryt = new FileWriter(engineInput("cmd.txt"));
             BufferedWriter out = new BufferedWriter(ryt);
             out.write("");
             out.flush();
@@ -2768,7 +2772,7 @@ public class StepssUI extends javax.swing.JFrame {
             out.newLine();
 
             if (saveInitButton.isSelected() && !ssa) {
-                out.append("init.trace");
+                out.append(RunOutputs.INIT_TRACE);
                 out.newLine();
             } else {
                 out.newLine();
@@ -2790,15 +2794,15 @@ public class StepssUI extends javax.swing.JFrame {
             out.newLine();
             if (saveOutputTrajButton.isSelected() && !ssa) {
                 if (!fileObs.getText().equals("") && !observFileWizButton.isSelected()) {
-                    out.append("output.trj");
+                    out.append(RunOutputs.TRAJECTORY);
                     out.newLine();
                     out.append(fileObs.getText());
                     out.newLine();
                 } else if (fileObs.getText().equals("") && observFileWizButton.isSelected()) {
                     if (createCustomObsFile()) {
-                        out.append("output.trj");
+                        out.append(RunOutputs.TRAJECTORY);
                         out.newLine();
-                        out.append("customObs.txt");
+                        out.append(nameForEngine(engineInput("customObs.txt")));
                         out.newLine();
                     } else {
                         out.close();
@@ -2816,19 +2820,19 @@ public class StepssUI extends javax.swing.JFrame {
                             }
                         }
                         bufreader.close();
-                        obsFile = new FileReader(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "customObs.txt");
+                        obsFile = new FileReader(engineInput("customObs.txt"));
                         bufreader = new BufferedReader(obsFile);
                         while ((line = bufreader.readLine()) != null) {
                             if (line.trim().length() != 0) {
                                 fileData.append(line).append("\n");
                             }
                         }
-                        FileWriter tmpFileWriter = new FileWriter(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "customObs.txt");
+                        FileWriter tmpFileWriter = new FileWriter(engineInput("customObs.txt"));
                         tmpFileWriter.write(fileData.toString());
                         tmpFileWriter.close();
-                        out.append("output.trj");
+                        out.append(RunOutputs.TRAJECTORY);
                         out.newLine();
-                        out.append("customObs.txt");
+                        out.append(nameForEngine(engineInput("customObs.txt")));
                         out.newLine();
                     } else {
                         out.close();
@@ -2842,7 +2846,7 @@ public class StepssUI extends javax.swing.JFrame {
                 out.newLine();
             }
             if (saveContTrace.isSelected() && !ssa) {
-                out.append("cont.trace");
+                out.append(RunOutputs.CONT_TRACE);
                 out.newLine();
                 loadContTrace.setEnabled(true);
             } else {
@@ -2850,7 +2854,7 @@ public class StepssUI extends javax.swing.JFrame {
                 loadContTrace.setEnabled(false);
             }
             if (saveDiscTrace.isSelected() && !ssa) {
-                out.append("disc.trace");
+                out.append(RunOutputs.DISC_TRACE);
                 out.newLine();
                 loadDiscTrace.setEnabled(true);
             } else {
@@ -2998,6 +3002,31 @@ public class StepssUI extends javax.swing.JFrame {
             }
         }
         return null;
+    }
+
+    /**
+     * Why a run may not write {@code written}: one of them is a loaded file,
+     * which is the user's. Null when none is.
+     */
+    static String loadedFileProblem(List<JTextField> loaded, File workDir, List<File> written) {
+        File clash = loadedAmong(loaded, workDir, written);
+        if (clash == null) {
+            return null;
+        }
+        return "The run needs to write " + clash.getName()
+                + ", which is one of the loaded files.\n\n"
+                + "Load a copy of that file under another name, so the run does"
+                + " not overwrite it.";
+    }
+
+    /** Deletes the traces earlier runs wrote in {@code workDir}, except any loaded since. */
+    static void deleteTraces(Collection<File> traces, List<JTextField> loaded, File workDir) {
+        for (File trace : traces) {
+            if (workDir.equals(trace.getParentFile())
+                    && loadedAmong(loaded, workDir, List.of(trace)) == null) {
+                trace.delete();
+            }
+        }
     }
 
     /**
@@ -3777,7 +3806,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             InputStream in;
             in = StepssUI.class.getResourceAsStream("apacheLicense.txt");
-            File licenseFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "apacheLicense.txt");
+            File licenseFile = ownFile("apacheLicense.txt");
             OutputStream streamOut = FileUtils.openOutputStream(licenseFile);
             IOUtils.copy(in, streamOut);
             in.close();
@@ -3796,7 +3825,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             InputStream in;
             in = StepssUI.class.getResourceAsStream("KLULicense.txt");
-            File kluCopyrightFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "KLULicense.txt");
+            File kluCopyrightFile = ownFile("KLULicense.txt");
             OutputStream streamOut = FileUtils.openOutputStream(kluCopyrightFile);
             IOUtils.copy(in, streamOut);
             in.close();
@@ -3990,11 +4019,7 @@ public class StepssUI extends javax.swing.JFrame {
                     .analysesEitherFrame(engineVersion);
             File resultsDir = ssaDirectory.getText().isEmpty()
                     ? myTempDir : new File(ssaDirectory.getText());
-            List<JTextField> loaded = new ArrayList<>(dataFileList);
-            loaded.add(fileDist);
-            loaded.add(fileObs);
-            loaded.add(fileDiagram);
-            String problem = prepareSsaRun(loaded, myTempDir, resultsDir, base,
+            String problem = prepareSsaRun(loadedFileFields(), myTempDir, resultsDir, base,
                     analysisTime, forceSyn);
             if (problem != null) {
                 banner.warn(problem);
@@ -4284,7 +4309,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             if (!savedOutputBool) {
                 FileWriter outwriter;
-                outwriter = new FileWriter(new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace"));
+                outwriter = new FileWriter(ownFile("output.trace"));
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
                 savedOutputBool = true;
@@ -4328,7 +4353,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             if (!savedOutputBool) {
                 FileWriter outwriter;
-                outwriter = new FileWriter(new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace"));
+                outwriter = new FileWriter(ownFile("output.trace"));
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
                 savedOutputBool = true;
@@ -4503,7 +4528,7 @@ public class StepssUI extends javax.swing.JFrame {
      */
     private void startPlotRun(DyngraphRunner runner, File trajectory,
             java.util.List<Selection> selections) {
-        File selCmd = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "sel.cmd");
+        File selCmd = engineInput("sel.cmd");
         // One basename per extraction, so a second extraction cannot overwrite
         // the files a window opened on the first is still showing, and so Save
         // in that window keeps meaning its own data. The first is still called
@@ -4517,9 +4542,8 @@ public class StepssUI extends javax.swing.JFrame {
                 + System.getProperty("file.separator") + base);
         lastExtractionBase = outputBase;
         try {
-            // sel.cmd is written into the temp directory and left there
-            // after the run, like output.trj and tempGnupOut.*: it is the
-            // first thing worth looking at when a plot comes out wrong.
+            // Left in place after the run: it is the first thing worth
+            // looking at when a plot comes out wrong.
             ReplayFile.write(selCmd, trajectory.getName(), selections);
         } catch (IOException ex) {
             Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
@@ -4738,14 +4762,14 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             if (!savedOutputBool) {
                 FileWriter outwriter;
-                outwriter = new FileWriter(new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace"));
+                outwriter = new FileWriter(ownFile("output.trace"));
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
                 savedOutputBool = true;
             }
             simulationOutput.setText("");
             BufferedReader initTraceFileBufReader;
-            initTraceFileBufReader = new BufferedReader(new FileReader(new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "init.trace")));
+            initTraceFileBufReader = new BufferedReader(new FileReader(new File(myTempDir, RunOutputs.INIT_TRACE)));
             String line;
             while ((line = initTraceFileBufReader.readLine()) != null) {
                 simulationOutput.append(line);
@@ -4767,34 +4791,23 @@ public class StepssUI extends javax.swing.JFrame {
         saveSimulOutput.setEnabled(false);
         stopSimulationButton.setEnabled(false);
         savedOutputBool = false;
-        ArrayList<String> filesToDelete;
-        filesToDelete = new ArrayList();
-        filesToDelete.add("cont.trace");
-        filesToDelete.add("disc.trace");
-        filesToDelete.add("output.trace");
-        filesToDelete.add("init.trace");
-        filesToDelete.add(".lock_RAMSES");
-        File toDelete;
-        for (String fileName : filesToDelete) {
-            toDelete = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + fileName);
-            if (toDelete.exists()) {
-                toDelete.delete();
-            }
-        }
+        deleteTraces(runTraces, loadedFileFields(), myTempDir);
+        runTraces.clear();
+        ownFile("output.trace").delete();
         runSimulation.setEnabled(true);
     }//GEN-LAST:event_clearSimulOutputActionPerformed
 
     private void loadDiscTraceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loadDiscTraceActionPerformed
         try {
             if (!savedOutputBool) {
-                File outfile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace");
+                File outfile = ownFile("output.trace");
                 FileWriter outwriter = new FileWriter(outfile);
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
                 savedOutputBool = true;
             }
             simulationOutput.setText("");
-            File traceFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "disc.trace");
+            File traceFile = new File(myTempDir, RunOutputs.DISC_TRACE);
             BufferedReader traceFileBufReader = new BufferedReader(new FileReader(traceFile));
             String line;
             while ((line = traceFileBufReader.readLine()) != null) {
@@ -4810,14 +4823,14 @@ public class StepssUI extends javax.swing.JFrame {
     private void loadContTraceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loadContTraceActionPerformed
         try {
             if (!savedOutputBool) {
-                File outfile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace");
+                File outfile = ownFile("output.trace");
                 FileWriter outwriter = new FileWriter(outfile);
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
                 savedOutputBool = true;
             }
             simulationOutput.setText("");
-            File traceFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "cont.trace");
+            File traceFile = new File(myTempDir, RunOutputs.CONT_TRACE);
             BufferedReader traceFileBufReader = new BufferedReader(new FileReader(traceFile));
             String line;
             while ((line = traceFileBufReader.readLine()) != null) {
@@ -4833,14 +4846,14 @@ public class StepssUI extends javax.swing.JFrame {
     private void loadOutputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loadOutputActionPerformed
         try {
             if (!savedOutputBool) {
-                File outfile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace");
+                File outfile = ownFile("output.trace");
                 FileWriter outwriter = new FileWriter(outfile);
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
                 savedOutputBool = true;
             } else {
                 simulationOutput.setText("");
-                File traceFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace");
+                File traceFile = ownFile("output.trace");
                 BufferedReader traceFileBufReader = new BufferedReader(new FileReader(traceFile));
                 String line;
                 while ((line = traceFileBufReader.readLine()) != null) {
@@ -4857,7 +4870,7 @@ public class StepssUI extends javax.swing.JFrame {
     private void saveSimulOutputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveSimulOutputActionPerformed
         try {
             if (!savedOutputBool) {
-                File outfile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trace");
+                File outfile = ownFile("output.trace");
                 FileWriter outwriter = new FileWriter(outfile);
                 outwriter.write(simulationOutput.getText());
                 outwriter.close();
@@ -4892,7 +4905,13 @@ public class StepssUI extends javax.swing.JFrame {
         // once, before any of the work below, is what keeps the two decisions
         // from disagreeing; the button clears it when its run is over.
         final boolean runtimeCurves = !ssa && anyRuntimeObservable();
-        String problem = createCommandFile();
+        final List<File> written = ssa ? List.of() : RunOutputs.written(myTempDir,
+                saveOutputTrajButton.isSelected(), saveInitButton.isSelected(),
+                saveContTrace.isSelected(), saveDiscTrace.isSelected(), runtimeCurves);
+        String problem = loadedFileProblem(loadedFileFields(), myTempDir, written);
+        if (problem == null) {
+            problem = createCommandFile();
+        }
         if (problem != null) {
             banner.warn(problem);
             return;
@@ -4929,7 +4948,7 @@ public class StepssUI extends javax.swing.JFrame {
         runDyngraphButton.setEnabled(false);
         saveTrajToFileButton.setEnabled(false);
 
-        command.addArgument("-t" + myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "cmd.txt");
+        command.addArgument("-t" + engineInput("cmd.txt").getAbsolutePath());
         // Turns on the engine's stop listener; an older engine ignores it.
         command.addArgument(StopChannel.FLAG);
 
@@ -4967,7 +4986,7 @@ public class StepssUI extends javax.swing.JFrame {
         runStop = streamHandler;
         runWatchdog = watchdog;
         stopRequested = false;
-        final File runtimeCur = new File(myTempDir, "temp_display.cur");
+        final File runtimeCur = new File(myTempDir, RunOutputs.RUNTIME_CURVES);
         if (runtimeCurves) {
             // Before the launch, not after it. execute() returns before the
             // child is forked, so deleting afterwards races the engine: if the
@@ -4992,6 +5011,11 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             simulExecutor.execute(command, simulExecutorResultHandler);
             started = true;
+            for (File file : written) {
+                if (file.getName().endsWith(".trace")) {
+                    runTraces.add(file);
+                }
+            }
             statusBar.running("Simulating");
             runSimulation.setEnabled(false);
         } catch (IOException ex) {
@@ -6484,7 +6508,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             InputStream in;
             in = StepssUI.class.getResourceAsStream("ramsesLicense.txt");
-            File kluCopyrightFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "ramsesLicense.txt");
+            File kluCopyrightFile = ownFile("ramsesLicense.txt");
             OutputStream streamOut;
             streamOut = FileUtils.openOutputStream(kluCopyrightFile);
             IOUtils.copy(in, streamOut);
@@ -6500,7 +6524,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             InputStream in;
             in = StepssUI.class.getResourceAsStream("heliosLicense.txt");
-            File kluCopyrightFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "heliosLicense.txt");
+            File kluCopyrightFile = ownFile("heliosLicense.txt");
             OutputStream streamOut = FileUtils.openOutputStream(kluCopyrightFile);
             IOUtils.copy(in, streamOut);
             in.close();
@@ -6515,7 +6539,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             InputStream in;
             in = StepssUI.class.getResourceAsStream("codegenLicense.txt");
-            File kluCopyrightFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "codegenLicense.txt");
+            File kluCopyrightFile = ownFile("codegenLicense.txt");
             OutputStream streamOut = FileUtils.openOutputStream(kluCopyrightFile);
             IOUtils.copy(in, streamOut);
             in.close();
@@ -6818,6 +6842,9 @@ public class StepssUI extends javax.swing.JFrame {
     private Platform platform;
     private Toolchain toolchain;
     private File toolDir = null;
+    // The traces this session's runs wrote, which Clear deletes. A file of a
+    // trace's name that no run here wrote is not the GUI's to delete.
+    private final Set<File> runTraces = new LinkedHashSet<>();
     private File myTempDir = null;
     /**
      * Where this session has been putting extracted examples, so a second one
@@ -7164,9 +7191,51 @@ public class StepssUI extends javax.swing.JFrame {
     private final javax.swing.JButton loadDiagram = new javax.swing.JButton("Load File");
     private final javax.swing.JButton nppDiagramButton = new javax.swing.JButton();
 
+    /**
+     * A file that is the GUI's own, not a result: the command file, the
+     * console's text and the like. In the GUI's own directory, because the
+     * working directory may be an opened example's or the user's, holding
+     * files of the same names.
+     */
+    private File ownFile(String name) {
+        return new File(toolDir, name);
+    }
+
+    /** {@link #ownFile} for a file that RAMSES or DYNGRAPH opens. */
+    private File engineInput(String name) {
+        return engineInput(toolDir, myTempDir, name);
+    }
+
+    /**
+     * Where a file for RAMSES or DYNGRAPH to open goes: the GUI's own
+     * directory, or the working directory under a prefixed name when that
+     * path is not ASCII. On Windows the temporary directory carries the
+     * user's name, and the engines cannot open every such path; a working
+     * directory with a plain path is then the way to run at all.
+     */
+    static File engineInput(File toolDir, File workDir, String name) {
+        File own = new File(toolDir, name);
+        return StandardCharsets.US_ASCII.newEncoder().canEncode(own.getAbsolutePath())
+                ? own : new File(workDir, "stepss-" + name);
+    }
+
+    /** A bare name in the working directory, where the engine runs; else the path. */
+    private String nameForEngine(File file) {
+        return file.getParentFile().equals(myTempDir) ? file.getName() : file.getAbsolutePath();
+    }
+
+    /** The fields naming the files a simulation or a diagram reads. */
+    private List<JTextField> loadedFileFields() {
+        List<JTextField> loaded = new ArrayList<>(dataFileList);
+        loaded.add(fileDist);
+        loaded.add(fileObs);
+        loaded.add(fileDiagram);
+        return loaded;
+    }
+
     private boolean createCustomObsFile() {
         try {
-            observables.write(new File(myTempDir, "customObs.txt"));
+            observables.write(engineInput("customObs.txt"));
             return true;
         } catch (IOException ex) {
             Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
