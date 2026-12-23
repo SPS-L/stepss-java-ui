@@ -2,9 +2,9 @@
 # Runs the headless curve-viewer checks against the built classes.
 # This repository has no unit-test framework; this is the substitute.
 #
-# Like tools/ssa-harness.sh, dist/lib is NOT on the classpath: my.stepss.curves
-# depends on the JDK alone and on nothing that launches a process, so
-# build/classes alone is enough to load it.
+# Like tools/ssa-harness.sh, dist/lib is NOT on the classpath: nothing the
+# checks run in my.stepss.curves uses a type from outside the JDK or launches a
+# process, so build/classes alone is enough.
 set -eu
 cd "$(dirname "$0")/.."
 if [ ! -d build/classes ]; then

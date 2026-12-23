@@ -118,6 +118,13 @@ public final class CurveWindow extends JFrame {
         if (target == null) {
             return;
         }
+        if (my.stepss.fileOps.sameFile(cur, target)) {
+            // Rewriting the .plt would change the original.
+            JOptionPane.showMessageDialog(this,
+                    "The pair is already there: " + target,
+                    "Save curves", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
         String targetBase = target.getName().substring(0, target.getName().length() - 4);
         try {
             Files.copy(cur.toPath(), target.toPath(),

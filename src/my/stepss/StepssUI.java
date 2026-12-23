@@ -2983,34 +2983,6 @@ public class StepssUI extends javax.swing.JFrame {
         return "1\n" + templatePath + "\n" + outputName + "\n";
     }
 
-    /**
-     * Whether two paths name the same file, canonical paths compared.
-     *
-     * <p>Canonical and not textual, because Helios' own guard is textual and
-     * therefore misses this. {@code cmd_diagram} compares the two strings it
-     * was handed, so an absolute template and the relative output name slip
-     * past it and it overwrites the template with the annotated copy: a run
-     * given {@code /abs/dir/template.svg} in and {@code template.svg} out
-     * prints its usual success line, exits 0, and leaves the template holding
-     * the solved values with every placeholder gone. This check is what stops
-     * that, so it is not belt and braces.
-     *
-     * <p>The callers that keep a run from overwriting a loaded file rely on it
-     * for the same reason.
-     *
-     * <p>Falls back to the absolute paths when either cannot be canonicalised.
-     * A false negative there costs the user's file, and nothing downstream
-     * catches it; it is rare because one side is always a file or folder of
-     * the GUI's choosing.
-     */
-    private static boolean sameFile(File a, File b) {
-        try {
-            return a.getCanonicalPath().equals(b.getCanonicalPath());
-        } catch (IOException ex) {
-            return a.getAbsolutePath().equals(b.getAbsolutePath());
-        }
-    }
-
     /** The first of {@code targets} that a filled field names, or null. */
     private static File loadedAmong(List<JTextField> fields, File workDir, List<File> targets) {
         for (JTextField field : fields) {
@@ -3019,7 +2991,7 @@ public class StepssUI extends javax.swing.JFrame {
             }
             File file = inWorkingDir(workDir, field.getText());
             for (File target : targets) {
-                if (sameFile(file, target)) {
+                if (fileOps.sameFile(file, target)) {
                     return target;
                 }
             }
@@ -3940,7 +3912,7 @@ public class StepssUI extends javax.swing.JFrame {
     static List<String> copySsaResults(File workDir, File resultsDir, String base)
             throws IOException {
         List<String> notReplaced = new ArrayList<>();
-        if (sameFile(workDir, resultsDir)) {
+        if (fileOps.sameFile(workDir, resultsDir)) {
             return notReplaced;
         }
         for (String suffix : my.stepss.ssa.SsaArchive.RESULT_SUFFIXES) {
@@ -4338,7 +4310,7 @@ public class StepssUI extends javax.swing.JFrame {
                     return;
                 }
                 File destFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trj");
-                if (destFile.exists()) {
+                if (destFile.exists() && !fileOps.sameFile(srcFile, destFile)) {
                     int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
                     if (response == JOptionPane.CANCEL_OPTION) {
                         return;
@@ -4384,13 +4356,18 @@ public class StepssUI extends javax.swing.JFrame {
                 if (!filePath.toLowerCase().endsWith(".trj")) {
                     destFile = new File(filePath + ".trj");
                 }
+                File srcFile = new File(myTempDir, RunOutputs.TRAJECTORY);
+                if (fileOps.sameFile(srcFile, destFile)) {
+                    banner.warn("That is the working trajectory itself, which the next run"
+                            + " replaces. Choose another name or folder.");
+                    return;
+                }
                 if (destFile.exists()) {
                     int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
                     if (response == JOptionPane.CANCEL_OPTION) {
                         return;
                     }
                 }
-                File srcFile = new File(myTempDir, RunOutputs.TRAJECTORY);
                 if (!srcFile.exists()) {
                     JOptionPane.showMessageDialog(this, "<html>Trajectory file not found. Sorry. Report this.</html>", "Error", JOptionPane.ERROR_MESSAGE);
                 } else {
@@ -6029,7 +6006,7 @@ public class StepssUI extends javax.swing.JFrame {
      */
     static String solutionTargetProblem(File target, File workDir) {
         for (File runFile : powerFlowRunFiles(workDir)) {
-            if (sameFile(target, runFile)) {
+            if (fileOps.sameFile(target, runFile)) {
                 return "The solution cannot be saved as " + runFile.getName()
                         + " in the working directory, because the next power flow"
                         + " overwrites or deletes that file. Choose another name or folder.";
@@ -6256,7 +6233,7 @@ public class StepssUI extends javax.swing.JFrame {
                 for (File temp : generatedCGFiles) {
                     String flname = temp.getName();
                     File destFile = new File(fileChooser.getSelectedFile() + System.getProperty("file.separator") + flname);
-                    if (sameFile(temp, destFile)) {
+                    if (fileOps.sameFile(temp, destFile)) {
                         // Copying a file onto itself would empty it.
                         codegenPane.append(destFile + " is already there.\n");
                         continue;
@@ -6585,6 +6562,11 @@ public class StepssUI extends javax.swing.JFrame {
             return;
         }
         File dest = fileChooser.getSelectedFile();
+        if (fileOps.sameFile(source, dest)) {
+            banner.warn("That is the built simulator itself, which the next build"
+                    + " replaces. Choose another name or folder.");
+            return;
+        }
         if (dest.exists() && JOptionPane.showConfirmDialog(this, "Overwrite existing file?",
                 "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.QUESTION_MESSAGE) == JOptionPane.CANCEL_OPTION) {

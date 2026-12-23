@@ -5,6 +5,7 @@
 package my.stepss;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.apache.commons.io.FileUtils;
@@ -109,8 +110,38 @@ public class fileOps {
         }
     }
 
+    /**
+     * Whether two paths name the same file. When both exist the file system
+     * decides, so links, relative parts and letter case do not matter.
+     * Otherwise canonical paths are compared, and absolute paths when those
+     * cannot be had.
+     *
+     * <p>A false negative costs the user's file, and nothing downstream
+     * catches it: the callers use this to keep a run or a copy from
+     * overwriting a file it reads.
+     */
+    public static boolean sameFile(File a, File b) {
+        if (a.exists() && b.exists()) {
+            try {
+                return Files.isSameFile(a.toPath(), b.toPath());
+            } catch (IOException ex) {
+                // The paths can still be compared.
+            }
+        }
+        try {
+            return a.getCanonicalPath().equals(b.getCanonicalPath());
+        } catch (IOException ex) {
+            return a.getAbsolutePath().equals(b.getAbsolutePath());
+        }
+    }
+
+    /**
+     * Copies {@code srcFile} over {@code dstFile}, and does nothing when the
+     * two are one file: opening it for writing would empty it before it is
+     * read.
+     */
     public static void copyFiletoFile(File srcFile, File dstFile) throws IOException {
-        if (srcFile.exists()) {
+        if (srcFile.exists() && !sameFile(srcFile, dstFile)) {
             FileInputStream streamIn = new FileInputStream(srcFile);
             OutputStream streamOut = FileUtils.openOutputStream(dstFile);
             IOUtils.copy(streamIn, streamOut);
