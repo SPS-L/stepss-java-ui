@@ -535,7 +535,8 @@ public class StepssUI extends javax.swing.JFrame {
         JFileChooser chooser = new JFileChooser(myTempDir);
         chooser.setSelectedFile(new File(ssaBasename.getText().trim().isEmpty()
                 ? "ssa_output.txt" : ssaBasename.getText().trim() + "_output.txt"));
-        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION
+                || !OverwritePrompt.allows(this, chooser.getSelectedFile())) {
             return;
         }
         try (FileWriter out = new FileWriter(chooser.getSelectedFile())) {
@@ -3191,13 +3192,8 @@ public class StepssUI extends javax.swing.JFrame {
         if (!file.getPath().toLowerCase(java.util.Locale.ROOT).endsWith(".cfg")) {
             file = new File(file.getPath() + ".cfg");
         }
-        if (file.exists()) {
-            int response = JOptionPane.showConfirmDialog(this, "Overwrite existing file?",
-                    "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.QUESTION_MESSAGE);
-            if (response != JOptionPane.OK_OPTION) {
-                return;
-            }
+        if (!OverwritePrompt.allows(this, file)) {
+            return;
         }
         try {
             // myTempDir, not the .cfg's directory: it is the base the engines
@@ -4156,10 +4152,7 @@ public class StepssUI extends javax.swing.JFrame {
                     : my.stepss.ssa.SsaArchive.Format.ZIP;
         }
         File target = my.stepss.ssa.SsaArchive.named(selected, format);
-        if (target.exists() && JOptionPane.showConfirmDialog(this,
-                target + " already exists.\n\nReplace it?",
-                "Save dynamic Jacobian", JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+        if (!OverwritePrompt.allows(this, target)) {
             return;
         }
 
@@ -4310,11 +4303,8 @@ public class StepssUI extends javax.swing.JFrame {
                     return;
                 }
                 File destFile = new File(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "output.trj");
-                if (destFile.exists() && !fileOps.sameFile(srcFile, destFile)) {
-                    int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-                    if (response == JOptionPane.CANCEL_OPTION) {
-                        return;
-                    }
+                if (!fileOps.sameFile(srcFile, destFile) && !OverwritePrompt.allows(this, destFile)) {
+                    return;
                 }
                 fileOps.copyFiletoFile(srcFile, destFile);
                 saveTrajToFileButton.setEnabled(true);
@@ -4362,11 +4352,8 @@ public class StepssUI extends javax.swing.JFrame {
                             + " replaces. Choose another name or folder.");
                     return;
                 }
-                if (destFile.exists()) {
-                    int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-                    if (response == JOptionPane.CANCEL_OPTION) {
-                        return;
-                    }
+                if (!OverwritePrompt.allows(this, destFile)) {
+                    return;
                 }
                 if (!srcFile.exists()) {
                     JOptionPane.showMessageDialog(this, "<html>Trajectory file not found. Sorry. Report this.</html>", "Error", JOptionPane.ERROR_MESSAGE);
@@ -4882,11 +4869,8 @@ public class StepssUI extends javax.swing.JFrame {
             int returnVal = fileChooser.showSaveDialog(this);
             if (returnVal == JFileChooser.APPROVE_OPTION) {
                 File file = fileChooser.getSelectedFile();
-                if (file.exists()) {
-                    int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-                    if (response == JOptionPane.CANCEL_OPTION) {
-                        return;
-                    }
+                if (!OverwritePrompt.allows(this, file)) {
+                    return;
                 }
                 FileWriter ryt = new FileWriter(file);
                 BufferedWriter out = new BufferedWriter(ryt);
@@ -5972,12 +5956,8 @@ public class StepssUI extends javax.swing.JFrame {
             banner.warn(problem);
             return;
         }
-        if (target.exists()) {
-            int response = JOptionPane.showConfirmDialog(this, "Overwrite existing file?",
-                    "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (response != JOptionPane.OK_OPTION) {
-                return;
-            }
+        if (!OverwritePrompt.allows(this, target)) {
+            return;
         }
         try {
             Files.copy(solution.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -6230,22 +6210,21 @@ public class StepssUI extends javax.swing.JFrame {
         codegenPane.setText("");
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             try {
-                for (File temp : generatedCGFiles) {
-                    String flname = temp.getName();
-                    File destFile = new File(fileChooser.getSelectedFile() + System.getProperty("file.separator") + flname);
-                    if (fileOps.sameFile(temp, destFile)) {
-                        // Copying a file onto itself would empty it.
-                        codegenPane.append(destFile + " is already there.\n");
-                        continue;
-                    }
-                    codegenPane.append("Copying "+flname + " to "+destFile.toString()+ " ... ");
-                    if (destFile.exists()) {
-                        int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-                        if (response == JOptionPane.CANCEL_OPTION) {
-                            return;
-                        }
-                    }
-                    fileOps.copyFiletoFile(temp, destFile);
+                File folder = fileChooser.getSelectedFile();
+                if (fileOps.sameFile(folder, CodegenOutputs.folder(toolDir))) {
+                    codegenPane.append("The files are already in " + folder + ".\n");
+                    return;
+                }
+                File[] destinations = generatedCGFiles.stream()
+                        .map(file -> new File(folder, file.getName())).toArray(File[]::new);
+                // One question for the whole set, before any of it is copied.
+                if (!OverwritePrompt.allows(this, destinations)) {
+                    return;
+                }
+                for (int i = 0; i < destinations.length; i++) {
+                    codegenPane.append("Copying " + destinations[i].getName()
+                            + " to " + destinations[i] + " ... ");
+                    fileOps.copyFiletoFile(generatedCGFiles.get(i), destinations[i]);
                     codegenPane.append("Complete.\n");
                 }
             } catch (IOException ex) {
@@ -6567,9 +6546,7 @@ public class StepssUI extends javax.swing.JFrame {
                     + " replaces. Choose another name or folder.");
             return;
         }
-        if (dest.exists() && JOptionPane.showConfirmDialog(this, "Overwrite existing file?",
-                "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.QUESTION_MESSAGE) == JOptionPane.CANCEL_OPTION) {
+        if (!OverwritePrompt.allows(this, dest)) {
             return;
         }
         try {

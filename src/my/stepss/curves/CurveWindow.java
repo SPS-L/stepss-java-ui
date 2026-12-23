@@ -14,6 +14,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import my.stepss.OverwritePrompt;
+import my.stepss.fileOps;
 
 /**
  * One extraction's curves, displayed. Non-modal and independent, so several
@@ -118,7 +120,7 @@ public final class CurveWindow extends JFrame {
         if (target == null) {
             return;
         }
-        if (my.stepss.fileOps.sameFile(cur, target)) {
+        if (fileOps.sameFile(cur, target)) {
             // Rewriting the .plt would change the original.
             JOptionPane.showMessageDialog(this,
                     "The pair is already there: " + target,
@@ -126,6 +128,12 @@ public final class CurveWindow extends JFrame {
             return;
         }
         String targetBase = target.getName().substring(0, target.getName().length() - 4);
+        File targetPlt = new File(target.getParentFile(), targetBase + ".plt");
+        File[] written = plt.isFile() ? new File[] {target, targetPlt}
+                : new File[] {target};
+        if (!OverwritePrompt.allows(this, written)) {
+            return;
+        }
         try {
             Files.copy(cur.toPath(), target.toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -137,7 +145,7 @@ public final class CurveWindow extends JFrame {
                         StandardCharsets.ISO_8859_1);
                 script = script.replace(cur.getAbsolutePath(), targetBase + ".cur")
                         .replace(cur.getName(), targetBase + ".cur");
-                Files.write(new File(target.getParentFile(), targetBase + ".plt").toPath(),
+                Files.write(targetPlt.toPath(),
                         script.getBytes(StandardCharsets.ISO_8859_1));
             }
         } catch (IOException ex) {
@@ -155,7 +163,7 @@ public final class CurveWindow extends JFrame {
 
     private void savePng() {
         File target = chooseTarget("png", "PNG");
-        if (target == null) {
+        if (target == null || !OverwritePrompt.allows(this, target)) {
             return;
         }
         try {
@@ -168,7 +176,7 @@ public final class CurveWindow extends JFrame {
 
     private void saveText(String extension, String what, String content) {
         File target = chooseTarget(extension, what);
-        if (target == null) {
+        if (target == null || !OverwritePrompt.allows(this, target)) {
             return;
         }
         try {

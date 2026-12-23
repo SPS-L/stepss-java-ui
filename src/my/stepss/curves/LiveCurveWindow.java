@@ -262,7 +262,7 @@ public final class LiveCurveWindow extends JFrame {
             target = new File(target.getParentFile(),
                     target.getName() + "." + extension);
         }
-        return target;
+        return my.stepss.OverwritePrompt.allows(this, target) ? target : null;
     }
 
     private void failed(File target, IOException ex) {

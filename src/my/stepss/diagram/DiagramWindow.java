@@ -166,11 +166,6 @@ public final class DiagramWindow extends JFrame {
             return null;
         }
         File target = chooser.getSelectedFile();
-        if (target.exists() && JOptionPane.showConfirmDialog(this,
-                target.getName() + " already exists. Replace it?",
-                "Replace file", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
-            return null;
-        }
-        return target;
+        return my.stepss.OverwritePrompt.allows(this, target) ? target : null;
     }
 }

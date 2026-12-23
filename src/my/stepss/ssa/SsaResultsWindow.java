@@ -435,6 +435,9 @@ public final class SsaResultsWindow extends JFrame {
         if (!target.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".svg")) {
             target = new File(target.getParentFile(), target.getName() + ".svg");
         }
+        if (!my.stepss.OverwritePrompt.allows(this, target)) {
+            return;
+        }
         try {
             Files.write(target.toPath(), svg.getBytes(StandardCharsets.UTF_8));
         } catch (IOException ex) {
