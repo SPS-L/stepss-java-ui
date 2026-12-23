@@ -1906,7 +1906,7 @@
                 <Component class="javax.swing.JButton" name="displayCGfiles">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Display loaded files"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Lists the Fortran files Run Codegen has generated so far in the working directory."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Lists the Fortran files Run Codegen generated from the loaded models."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="displayCGfiles" noResource="true"/>
                   </Properties>

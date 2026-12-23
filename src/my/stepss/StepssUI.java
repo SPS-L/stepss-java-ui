@@ -2469,7 +2469,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         displayCGfiles.setText("Display loaded files");
-        displayCGfiles.setToolTipText("Lists the Fortran files Run Codegen has generated so far in the working directory.");
+        displayCGfiles.setToolTipText("Lists the Fortran files Run Codegen generated from the loaded models.");
         displayCGfiles.setEnabled(false);
         displayCGfiles.setName("displayCGfiles"); // NOI18N
         displayCGfiles.addActionListener(new java.awt.event.ActionListener() {
@@ -3139,8 +3139,13 @@ public class StepssUI extends javax.swing.JFrame {
      * the banner, instead of two dialogs for one mistake.
      */
     private String createCGCommandFile() {
+        File runDir = CodegenOutputs.folder(toolDir);
+        if (!CodegenOutputs.empty(runDir)) {
+            return "The previous Codegen run's files are still in "
+                    + runDir.getAbsolutePath() + " and could not be removed.";
+        }
         try {
-            FileWriter ryt = new FileWriter(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "CGcmd.txt");
+            FileWriter ryt = new FileWriter(new File(runDir, "CGcmd.txt"));
             BufferedWriter out = new BufferedWriter(ryt);
             out.write("");
             out.flush();
@@ -6096,10 +6101,6 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_loadPowActionPerformed
 
     private void loadCodegenFilesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loadCodegenFilesActionPerformed
-        File [] f90Files = myTempDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".f90"));
-        for (File temp : f90Files) {
-            temp.delete();
-        }
         mfileChooser.setSelectedFile(new File(""));
         mfileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
         FileNameExtensionFilter filter = new FileNameExtensionFilter("Codegen TXT File", "txt");
@@ -6115,6 +6116,10 @@ public class StepssUI extends javax.swing.JFrame {
             }
             execCodegen.setEnabled(true);
             displayCGfiles.setEnabled(true);
+            // What is generated belongs to the models loaded before these.
+            generatedCGFiles = new ArrayList<>();
+            saveCGFiles.setEnabled(false);
+            Compile.setEnabled(false);
         } else {
             codegenPane.setText("Error loading files.");
         }
@@ -6122,8 +6127,7 @@ public class StepssUI extends javax.swing.JFrame {
 
     private void displayCGfilesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_displayCGfilesActionPerformed
         codegenPane.setText("Loaded Codegen Files:\n");
-        File [] f90Files = myTempDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".f90"));
-        for (File temp : f90Files) {
+        for (File temp : generatedCGFiles) {
             codegenPane.append(temp.getAbsolutePath()+"\n");
         }
     }//GEN-LAST:event_displayCGfilesActionPerformed
@@ -6134,9 +6138,21 @@ public class StepssUI extends javax.swing.JFrame {
         codegenExec = toolchain.codegen();
     }
 
+    saveCGFiles.setEnabled(false);
+    Compile.setEnabled(false);
+    final List<File> generated = new ArrayList<>();
+    generatedCGFiles = generated;
     String problem = createCGCommandFile();
     if (problem != null) {
         banner.warn(problem);
+        return;
+    }
+    final File runDir = CodegenOutputs.folder(toolDir);
+    final List<File> expected;
+    try {
+        expected = CodegenOutputs.expected(runDir, codeGenFiles);
+    } catch (IOException ex) {
+        banner.warn("A loaded model file could not be read:\n\n" + ex.getMessage());
         return;
     }
     codegenPane.setText("");
@@ -6149,17 +6165,19 @@ public class StepssUI extends javax.swing.JFrame {
         command = new CommandLine(codegenExec.getAbsolutePath());
     }
 
-    command.addArgument("-l" + myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "CGcmd.txt");
+    command.addArgument("-l" + new File(runDir, "CGcmd.txt").getAbsolutePath());
 
-    // Compile is enabled from onProcessComplete below, once CODEGEN has
-    // actually finished successfully, rather than unconditionally right
+    // Compile and Save are enabled from onProcessComplete below, once CODEGEN
+    // has actually finished successfully, rather than unconditionally right
     // after execute() starts it - an immediate Compile press would
-    // otherwise find no .f90 yet, or a half-written one. onProcessComplete
+    // otherwise find no .f90 yet, or a half-written one. Exit code 0 is not
+    // enough for that (see CodegenOutputs), and a run whose models are no
+    // longer the current ones enables nothing. onProcessComplete
     // runs on Commons Exec's own watchdog thread, so the enable is
     // marshalled through invokeLater, and it defers to a build already in
     // progress rather than re-enabling Compile out from under it.
     // onProcessFailed mirrors that on the failure side, so a CODEGEN run
-    // that genuinely fails leaves Compile disabled and says why, instead
+    // that genuinely fails leaves both disabled and says why, instead
     // of failing silently.
     simulExecutorResultHandler = new DefaultExecuteResultHandler() {
         @Override
@@ -6167,6 +6185,17 @@ public class StepssUI extends javax.swing.JFrame {
             super.onProcessComplete(exitValue);
             SwingUtilities.invokeLater(new Runnable() {
                 public void run() {
+                    if (generatedCGFiles != generated) {
+                        return;
+                    }
+                    List<String> missing = CodegenOutputs.missing(expected);
+                    if (!missing.isEmpty()) {
+                        codegenPane.append("\nCODEGEN did not generate "
+                                + String.join(", ", missing) + ".\n");
+                        return;
+                    }
+                    generated.addAll(expected);
+                    saveCGFiles.setEnabled(true);
                     if (!compileInProgress) {
                         Compile.setEnabled(true);
                     }
@@ -6179,6 +6208,9 @@ public class StepssUI extends javax.swing.JFrame {
             super.onProcessFailed(ex);
             SwingUtilities.invokeLater(new Runnable() {
                 public void run() {
+                    if (generatedCGFiles != generated) {
+                        return;
+                    }
                     codegenPane.append("\nCODEGEN failed (exit " + ex.getExitValue() + ").\n");
                     if (!compileInProgress) {
                         Compile.setEnabled(false);
@@ -6202,28 +6234,33 @@ public class StepssUI extends javax.swing.JFrame {
     PumpStreamHandler streamHandler = new PumpStreamHandler(outputstreamCG, outputstreamCGErr);
     simulExecutor.setStreamHandler(streamHandler);
 
-    simulExecutor.setWorkingDirectory(myTempDir);
+    simulExecutor.setWorkingDirectory(runDir);
     simulExecutor.setProcessDestroyer(processDestroyer);
     try {
         simulExecutor.execute(command, simulExecutorResultHandler);
     } catch (IOException ex) {
         Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
     }
-    saveCGFiles.setEnabled(true);
     }//GEN-LAST:event_execCodegenActionPerformed
 
     private void saveCGFilesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveCGFilesActionPerformed
-        fileChooser.setSelectedFile(new File(""));
         fileChooser.setDialogTitle("Choose File Location");
         fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        // Selected rather than only shown, so that pressing Save at once
+        // saves into it.
+        fileChooser.setSelectedFile(selWorkDir != null ? selWorkDir : caseDirectory());
         int returnVal = fileChooser.showSaveDialog(this);
         codegenPane.setText("");
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             try {
-                File [] f90Files = myTempDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".f90"));
-                for (File temp : f90Files) {
+                for (File temp : generatedCGFiles) {
                     String flname = temp.getName();
                     File destFile = new File(fileChooser.getSelectedFile() + System.getProperty("file.separator") + flname);
+                    if (sameFile(temp, destFile)) {
+                        // Copying a file onto itself would empty it.
+                        codegenPane.append(destFile + " is already there.\n");
+                        continue;
+                    }
                     codegenPane.append("Copying "+flname + " to "+destFile.toString()+ " ... ");
                     if (destFile.exists()) {
                         int response = JOptionPane.showConfirmDialog(null, "Overwrite existing file?", "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
@@ -6231,12 +6268,8 @@ public class StepssUI extends javax.swing.JFrame {
                             return;
                         }
                     }
-                    if (!temp.exists()) {
-                        JOptionPane.showMessageDialog(this, "<html>f90 file not found. Sorry. Report this.</html>", "Error", JOptionPane.ERROR_MESSAGE);
-                    } else {
-                        fileOps.copyFiletoFile(temp, destFile);
-                        codegenPane.append("Complete.\n");
-                    }
+                    fileOps.copyFiletoFile(temp, destFile);
+                    codegenPane.append("Complete.\n");
                 }
             } catch (IOException ex) {
                 Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
@@ -6253,24 +6286,13 @@ public class StepssUI extends javax.swing.JFrame {
                     + " starting another.</html>");
             return;
         }
-        if (codeGenFiles == null || codeGenFiles.length == 0) {
+        // The end of a build enables Compile whatever was loaded meanwhile.
+        if (generatedCGFiles.isEmpty()) {
             banner.warn("<html>No generated models to compile. Run Codegen first.</html>");
             return;
         }
 
-        final java.util.List<File> generated = new java.util.ArrayList<File>();
-        for (File temp : codeGenFiles) {
-            String base = temp.getName().replaceFirst("[.][^.]+$", "");
-            File f90 = new File(myTempDir, base + ".f90");
-            if (!f90.isFile()) {
-                JOptionPane.showMessageDialog(this,
-                        "<html>Generated source <B>" + base + ".f90</B> was not found."
-                        + "<br>Run Codegen again before compiling.</html>",
-                        "Generated source missing", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            generated.add(f90);
-        }
+        final List<File> generated = generatedCGFiles;
 
         compileInProgress = true;
         codegenPane.setText("Preparing the build kit...\n");
@@ -7027,6 +7049,14 @@ public class StepssUI extends javax.swing.JFrame {
             + " with no disturbances, for a model that needs time to settle.",
             my.stepss.ssa.SsaDisturbance.MIN_TIME));
     private File[] codeGenFiles = null;
+    /**
+     * The Fortran files of the last Codegen run, filled in once it has
+     * succeeded: empty before a run, while one is going and after a failed
+     * one. Loading models and starting a run each assign a list of their own,
+     * so a run's completion handler can tell by identity whether it is still
+     * the current one.
+     */
+    private List<File> generatedCGFiles = new ArrayList<>();
     private JFileChooser mfileChooser = new JFileChooser();
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton Compile;
