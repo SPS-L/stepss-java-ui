@@ -6095,7 +6095,7 @@ public class StepssUI extends javax.swing.JFrame {
             for (File temp : codeGenFiles) {
                 codegenPane.append(temp.getAbsolutePath()+"\n");
             }
-            execCodegen.setEnabled(true);
+            updateRunCodegen();
             displayCGfiles.setEnabled(true);
             // What is generated belongs to the models loaded before these.
             generatedCGFiles = new ArrayList<>();
@@ -6155,8 +6155,8 @@ public class StepssUI extends javax.swing.JFrame {
     // enough for that (see CodegenOutputs), and a run whose models are no
     // longer the current ones enables nothing. onProcessComplete
     // runs on Commons Exec's own watchdog thread, so the enable is
-    // marshalled through invokeLater, and it defers to a build already in
-    // progress rather than re-enabling Compile out from under it.
+    // marshalled through invokeLater. No build can be going then: Run Codegen
+    // is off during one, and Compile is off during a run.
     // onProcessFailed mirrors that on the failure side, so a CODEGEN run
     // that genuinely fails leaves both disabled and says why, instead
     // of failing silently.
@@ -6166,6 +6166,8 @@ public class StepssUI extends javax.swing.JFrame {
             super.onProcessComplete(exitValue);
             SwingUtilities.invokeLater(new Runnable() {
                 public void run() {
+                    codegenInProgress = false;
+                    updateRunCodegen();
                     if (generatedCGFiles != generated) {
                         return;
                     }
@@ -6177,9 +6179,7 @@ public class StepssUI extends javax.swing.JFrame {
                     }
                     generated.addAll(expected);
                     saveCGFiles.setEnabled(true);
-                    if (!compileInProgress) {
-                        Compile.setEnabled(true);
-                    }
+                    Compile.setEnabled(true);
                 }
             });
         }
@@ -6189,13 +6189,12 @@ public class StepssUI extends javax.swing.JFrame {
             super.onProcessFailed(ex);
             SwingUtilities.invokeLater(new Runnable() {
                 public void run() {
+                    codegenInProgress = false;
+                    updateRunCodegen();
                     if (generatedCGFiles != generated) {
                         return;
                     }
                     codegenPane.append("\nCODEGEN failed (exit " + ex.getExitValue() + ").\n");
-                    if (!compileInProgress) {
-                        Compile.setEnabled(false);
-                    }
                 }
             });
         }
@@ -6217,12 +6216,33 @@ public class StepssUI extends javax.swing.JFrame {
 
     simulExecutor.setWorkingDirectory(runDir);
     simulExecutor.setProcessDestroyer(processDestroyer);
+    codegenInProgress = true;
+    updateRunCodegen();
     try {
         simulExecutor.execute(command, simulExecutorResultHandler);
     } catch (IOException ex) {
+        // Nothing was started, so the handler above is never called.
+        codegenInProgress = false;
+        updateRunCodegen();
         Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
     }
     }//GEN-LAST:event_execCodegenActionPerformed
+
+    /**
+     * Offers Run Codegen when models are loaded and nothing is using the
+     * folder CODEGEN runs in, which each run empties first: neither a run nor
+     * a build, which copies the generated files out of it.
+     */
+    private void updateRunCodegen() {
+        execCodegen.setEnabled(codeGenFiles != null && !codegenInProgress && !compileInProgress);
+    }
+
+    /** Offers Compile and Run Codegen again once a build is over, however it ended. */
+    private void buildEnded() {
+        compileInProgress = false;
+        Compile.setEnabled(true);
+        updateRunCodegen();
+    }
 
     private void saveCGFilesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveCGFilesActionPerformed
         fileChooser.setDialogTitle("Choose File Location");
@@ -6275,6 +6295,7 @@ public class StepssUI extends javax.swing.JFrame {
         final List<File> generated = generatedCGFiles;
 
         compileInProgress = true;
+        updateRunCodegen();
         codegenPane.setText("Preparing the build kit...\n");
         Compile.setEnabled(false);
         // A stale success from an earlier compile must not look current
@@ -6327,8 +6348,7 @@ public class StepssUI extends javax.swing.JFrame {
                 } catch (final IOException ex) {
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
-                            compileInProgress = false;
-                            Compile.setEnabled(true);
+                            buildEnded();
                             ramsesExec = restoreExecOnFailure(previousExec);
                             codegenPane.append(ex.getMessage() + "\n");
                             JOptionPane.showMessageDialog(StepssUI.this,
@@ -6341,8 +6361,7 @@ public class StepssUI extends javax.swing.JFrame {
                 } catch (final RuntimeException ex) {
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
-                            compileInProgress = false;
-                            Compile.setEnabled(true);
+                            buildEnded();
                             ramsesExec = restoreExecOnFailure(previousExec);
                             String detail = describe(ex);
                             codegenPane.append("Unexpected error: " + detail + "\n");
@@ -6383,8 +6402,7 @@ public class StepssUI extends javax.swing.JFrame {
                 } catch (final IOException ex) {
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
-                            compileInProgress = false;
-                            Compile.setEnabled(true);
+                            buildEnded();
                             ramsesExec = restoreExecOnFailure(previousExec);
                             JOptionPane.showMessageDialog(StepssUI.this,
                                     "<html>Could not start the build:<br>"
@@ -6395,8 +6413,7 @@ public class StepssUI extends javax.swing.JFrame {
                 } catch (final RuntimeException ex) {
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
-                            compileInProgress = false;
-                            Compile.setEnabled(true);
+                            buildEnded();
                             ramsesExec = restoreExecOnFailure(previousExec);
                             String detail = describe(ex);
                             codegenPane.append("Unexpected error: " + detail + "\n");
@@ -6423,8 +6440,7 @@ public class StepssUI extends javax.swing.JFrame {
      *        started, as captured by {@link #CompileActionPerformed}
      */
     private void reportCompileOutcome(int exitCode, File dynsim, String problem, File previousExec) {
-        compileInProgress = false;
-        Compile.setEnabled(true);
+        buildEnded();
         if (problem != null || dynsim == null) {
             ramsesExec = restoreExecOnFailure(previousExec);
             codegenPane.append("\n" + (problem == null ? "Compilation failed." : problem) + "\n");
@@ -6936,11 +6952,13 @@ public class StepssUI extends javax.swing.JFrame {
     // EDT-only: set at the top of CompileActionPerformed, cleared in every
     // path out of the background compile thread (prepare-failure,
     // build-start-failure, and both branches of reportCompileOutcome).
-    // Guards against Compile -> Run Codegen -> Compile starting a second
-    // ModelCompiler whose prepare() would delete the kit out from under the
-    // running make, and against the Codegen completion handler re-enabling
-    // Compile mid-build.
+    // Keeps Compile and Run Codegen off meanwhile: a second ModelCompiler's
+    // prepare() would delete the kit out from under the running make, and a
+    // CODEGEN run empties the folder the build copies from.
     private boolean compileInProgress = false;
+
+    // True from the start of a CODEGEN run until its process has ended.
+    private boolean codegenInProgress = false;
     private String this_version = "0.0";
     // This repository's releases: the changelog Help->Changelog opens, and the
     // versions the update check compares against, are the same pages.
