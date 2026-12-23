@@ -2719,12 +2719,13 @@ public class StepssUI extends javax.swing.JFrame {
      * fields hold both forms: an absolute path when the user picked the file,
      * a bare name for a generated one such as the SSA disturbance.
      *
+     * @param workDir the run's working directory
      * @param path the field's text
      * @return the file the engine will open
      */
-    private File inWorkingDir(String path) {
+    private static File inWorkingDir(File workDir, String path) {
         File named = new File(path);
-        return named.isAbsolute() ? named : new File(myTempDir, path);
+        return named.isAbsolute() ? named : new File(workDir, path);
     }
 
     /**
@@ -2779,7 +2780,7 @@ public class StepssUI extends javax.swing.JFrame {
             // Checked here rather than when the file is chosen, because the
             // .dst can be edited in between: the button beside the field opens
             // it in an editor.
-            String distProblem = DisturbanceFile.problem(inWorkingDir(fileDist.getText()));
+            String distProblem = DisturbanceFile.problem(inWorkingDir(myTempDir, fileDist.getText()));
             if (distProblem != null) {
                 out.close();
                 return distProblem;
@@ -3003,6 +3004,22 @@ public class StepssUI extends javax.swing.JFrame {
         } catch (IOException ex) {
             return a.getAbsolutePath().equals(b.getAbsolutePath());
         }
+    }
+
+    /** The first of {@code targets} that a filled field names, or null. */
+    private static File loadedAmong(List<JTextField> fields, File workDir, List<File> targets) {
+        for (JTextField field : fields) {
+            if (field.getText().isEmpty()) {
+                continue;
+            }
+            File file = inWorkingDir(workDir, field.getText());
+            for (File target : targets) {
+                if (sameFile(file, target)) {
+                    return target;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -3833,6 +3850,117 @@ public class StepssUI extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_loadSSADirActionPerformed
 
+    /**
+     * Gets {@code workDir} ready for a small-signal run: writes the
+     * disturbance and the settings file, and deletes the previous run's
+     * results under {@code base}. Returns null on success, or why the run
+     * must not start, on the convention of {@link #createPFCCommandFile}.
+     *
+     * @param loaded every field that names a file the user loaded
+     * @param workDir the run's working directory
+     * @param resultsDir where the results are copied, {@code workDir} for none
+     * @param base the results basename, already validated
+     * @param analysisTime when to linearise, in seconds
+     * @param forceSyn whether the engine needs $OMEGA_REF SYN
+     */
+    static String prepareSsaRun(List<JTextField> loaded, File workDir,
+            File resultsDir, String base, double analysisTime, boolean forceSyn)
+            throws IOException {
+        File settingsFile = new File(workDir, my.stepss.ssa.SsaSettings.fileName(base));
+        File dstFile = new File(workDir, my.stepss.ssa.SsaDisturbance.fileName(base));
+
+        // Refused before anything is written or deleted: a loaded file of one
+        // of these names is the user's, and the run would destroy it and then
+        // hand the engine what is left. The fields the analysis does not read
+        // count too, because the next time-domain run does read them.
+        List<File> replaced = new ArrayList<>();
+        replaced.add(settingsFile);
+        replaced.add(dstFile);
+        for (String name : my.stepss.ssa.SsaArchive.members(base)) {
+            replaced.add(new File(workDir, name));
+        }
+        for (String suffix : my.stepss.ssa.SsaArchive.RESULT_SUFFIXES) {
+            replaced.add(new File(resultsDir, base + suffix));
+        }
+        File clash = loadedAmong(loaded, workDir, replaced);
+        if (clash != null) {
+            return "The run needs to write " + clash.getName()
+                    + ", which is one of the loaded files.\n\n"
+                    + "Choose a different results basename, or load a copy of"
+                    + " that file under another name, so the analysis does not"
+                    + " overwrite it.";
+        }
+
+        // The record carries a basename and a time and nothing else,
+        // which every engine reads, so there is no capability gate here.
+        FileUtils.writeStringToFile(dstFile,
+                my.stepss.ssa.SsaDisturbance.text(base, analysisTime), "UTF-8");
+
+        // An engine older than 3.88 refuses the analysis under
+        // $OMEGA_REF COI, which is the engine's default, and one that
+        // still has the integrated scheme refuses it under $SCHEME IN, so
+        // a case that says nothing about either lands on a refusal. The
+        // settings the run needs are generated the way the disturbance
+        // above is and appended to the data files, where being last makes
+        // them win; see SsaSettings. A current engine analyses the case in
+        // the frame the case set, so it is given $SCHEME DE alone. The
+        // user's own solver settings file is never touched, so the next
+        // time-domain run is unaffected by having analysed the case.
+        FileUtils.writeStringToFile(settingsFile,
+                my.stepss.ssa.SsaSettings.text(forceSyn), "UTF-8");
+
+        // Last, after every refusal above, because it destroys the
+        // previous run under this basename: a run that never starts must
+        // leave that run intact. From here on the directory holds no
+        // small-signal results, which is what lets the caller's modes-file
+        // test mean this run rather than any earlier one. See
+        // SsaArchive.clearPreviousRun for what a leftover would report.
+        List<String> stuck = my.stepss.ssa.SsaArchive.clearPreviousRun(workDir, base);
+        if (!stuck.isEmpty()) {
+            return "A previous \"" + base + "\" run's results are still in\n"
+                    + workDir.getAbsolutePath() + " and could not be removed:\n\n"
+                    + String.join(", ", stuck) + "\n\n"
+                    + "They would be read as this run's, so the analysis was not"
+                    + " started. Delete them, or choose another results basename.";
+        }
+        return null;
+    }
+
+    /**
+     * Copies a small-signal run's three results files from {@code workDir} to
+     * {@code resultsDir}, replacing an earlier run's. Returns the names that
+     * could not be replaced, empty on success.
+     *
+     * <p>Does nothing when the two are one folder: the results are already
+     * there, and clearing the destination would delete them.
+     */
+    static List<String> copySsaResults(File workDir, File resultsDir, String base)
+            throws IOException {
+        List<String> notReplaced = new ArrayList<>();
+        if (sameFile(workDir, resultsDir)) {
+            return notReplaced;
+        }
+        for (String suffix : my.stepss.ssa.SsaArchive.RESULT_SUFFIXES) {
+            File srcFile = new File(workDir, base + suffix);
+            File dstCopy = new File(resultsDir, base + suffix);
+            // Cleared whether or not there is one to put in its place.
+            // A _pf.dat this run did not write is some earlier run's,
+            // and leaving it beside the new modes file is the same
+            // substitution SsaArchive.clearPreviousRun exists to stop,
+            // one directory further out: a v1 engine writes _pf and _ms
+            // only when a mode passed its filter, so "the run produced
+            // none" and "the copy skipped it" look identical here.
+            if (dstCopy.exists() && !dstCopy.delete()) {
+                notReplaced.add(dstCopy.getName());
+                continue;
+            }
+            if (srcFile.exists()) {
+                fileOps.copyFiletoFile(srcFile, dstCopy);
+            }
+        }
+        return notReplaced;
+    }
+
     private void ssaButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ssaButton1ActionPerformed
         // Runs the analysis in the engine. RAMSES reduces the linearised model
         // to a state matrix, solves the eigenproblem and writes the three
@@ -3846,7 +3974,8 @@ public class StepssUI extends javax.swing.JFrame {
             // First, before anything is written or deleted. createCommandFile
             // refuses this too, but it does so from inside the run, which is
             // past the point where the previous results under this basename
-            // have already been cleared; see below for why they have to be.
+            // have already been cleared; see prepareSsaRun for why they
+            // have to be.
             if (noSystemDataLoaded(dataFileList)) {
                 banner.warn("No system data files are loaded."
                         + " Add at least one on the System Data tab.");
@@ -3886,61 +4015,18 @@ public class StepssUI extends javax.swing.JFrame {
                 return;
             }
 
-            // The record carries a basename and a time and nothing else,
-            // which every engine reads, so there is no capability gate here.
-            File dstFile = new File(myTempDir.getAbsolutePath()
-                    + System.getProperty("file.separator") + base + "Eig.dst");
-            String dstText = my.stepss.ssa.SsaDisturbance.text(base, analysisTime);
-            FileUtils.writeStringToFile(dstFile, dstText, "UTF-8");
-
-            // An engine older than 3.88 refuses the analysis under
-            // $OMEGA_REF COI, which is the engine's default, and one that
-            // still has the integrated scheme refuses it under $SCHEME IN, so
-            // a case that says nothing about either lands on a refusal. The
-            // settings the run needs are generated the way the disturbance
-            // above is and appended to the data files, where being last makes
-            // them win; see SsaSettings. A current engine analyses the case in
-            // the frame the case set, so it is given $SCHEME DE alone. The
-            // user's own solver settings file is never touched, so the next
-            // time-domain run is unaffected by having analysed the case.
             boolean forceSyn = !my.stepss.ssa.EngineVersion
                     .analysesEitherFrame(engineVersion);
-            File settingsFile = new File(myTempDir.getAbsolutePath()
-                    + System.getProperty("file.separator")
-                    + my.stepss.ssa.SsaSettings.fileName(base));
-            // Refused rather than written, for the reason the diagram template
-            // check in createPFCCommandFile gives: a loaded data file of this
-            // name is the user's, and writing over it would destroy it
-            // silently, the run continuing on the two records written over
-            // their case.
-            for (JTextField s : dataFileList) {
-                if (!s.getText().isEmpty()
-                        && sameFile(inWorkingDir(s.getText()), settingsFile)) {
-                    banner.warn("The run needs to write " + settingsFile.getName()
-                            + ", which is one of the loaded data files.\n\n"
-                            + "Choose a different results basename, or move that file,"
-                            + " so the analysis does not overwrite it.");
-                    return;
-                }
-            }
-            FileUtils.writeStringToFile(settingsFile,
-                    my.stepss.ssa.SsaSettings.text(forceSyn), "UTF-8");
-
-            // Last, after every refusal above, because it destroys the
-            // previous run under this basename: a run that never starts must
-            // leave that run intact. From here on the directory holds no
-            // small-signal results, which is what lets the modes-file test
-            // below mean this run rather than any earlier one. See
-            // SsaArchive.clearPreviousRun for what that test was reporting
-            // before.
-            java.util.List<String> stuck =
-                    my.stepss.ssa.SsaArchive.clearPreviousRun(myTempDir, base);
-            if (!stuck.isEmpty()) {
-                banner.warn("A previous \"" + base + "\" run's results are still in\n"
-                        + myTempDir.getAbsolutePath() + " and could not be removed:\n\n"
-                        + String.join(", ", stuck) + "\n\n"
-                        + "They would be read as this run's, so the analysis was not"
-                        + " started. Delete them, or choose another results basename.");
+            File resultsDir = ssaDirectory.getText().isEmpty()
+                    ? myTempDir : new File(ssaDirectory.getText());
+            List<JTextField> loaded = new ArrayList<>(dataFileList);
+            loaded.add(fileDist);
+            loaded.add(fileObs);
+            loaded.add(fileDiagram);
+            String problem = prepareSsaRun(loaded, myTempDir, resultsDir, base,
+                    analysisTime, forceSyn);
+            if (problem != null) {
+                banner.warn(problem);
                 return;
             }
             // Whatever that button would have archived has just been deleted,
@@ -3951,8 +4037,8 @@ public class StepssUI extends javax.swing.JFrame {
             lastRunManifest = null;
 
             String tmpString = fileDist.getText();
-            fileDist.setText(dstFile.getName());
-            ssaSettings = settingsFile.getName();
+            fileDist.setText(my.stepss.ssa.SsaDisturbance.fileName(base));
+            ssaSettings = my.stepss.ssa.SsaSettings.fileName(base);
             ssa = true;
             // The console keeps what earlier analyses wrote, so each run says
             // where it starts. Without this a run that produced nothing leaves
@@ -3995,41 +4081,17 @@ public class StepssUI extends javax.swing.JFrame {
                 return;
             }
 
-            String[] produced = {base + "_modes.dat", base + "_pf.dat", base + "_ms.dat"};
-            File resultsDir = new File(myTempDir.getAbsolutePath());
-            if (!"".equals(ssaDirectory.getText())) {
-                java.util.List<String> notReplaced = new ArrayList<>();
-                for (String name : produced) {
-                    File srcFile = new File(myTempDir.getAbsolutePath()
-                            + System.getProperty("file.separator") + name);
-                    File dstCopy = new File(ssaDirectory.getText()
-                            + System.getProperty("file.separator") + name);
-                    // Cleared whether or not there is one to put in its place.
-                    // A _pf.dat this run did not write is some earlier run's,
-                    // and leaving it beside the new modes file is the same
-                    // substitution SsaArchive.clearPreviousRun exists to stop,
-                    // one directory further out: a v1 engine writes _pf and _ms
-                    // only when a mode passed its filter, so "the run produced
-                    // none" and "the copy skipped it" look identical here.
-                    if (dstCopy.exists() && !dstCopy.delete()) {
-                        notReplaced.add(name);
-                        continue;
-                    }
-                    if (srcFile.exists()) {
-                        fileOps.copyFiletoFile(srcFile, dstCopy);
-                    }
-                }
-                if (notReplaced.isEmpty()) {
-                    resultsDir = new File(ssaDirectory.getText());
-                } else {
-                    // Shown from where the engine wrote it instead, which is
-                    // the one copy known to be all of one run.
-                    banner.warn("An earlier run's results are still in "
-                            + ssaDirectory.getText() + "\nand could not be replaced: "
-                            + String.join(", ", notReplaced) + "\n\n"
-                            + "This run was left in " + myTempDir.getAbsolutePath()
-                            + " and is what the results window below shows.");
-                }
+            java.util.List<String> notReplaced =
+                    copySsaResults(myTempDir, resultsDir, base);
+            if (!notReplaced.isEmpty()) {
+                // Shown from where the engine wrote it instead, which is
+                // the one copy known to be all of one run.
+                resultsDir = myTempDir;
+                banner.warn("An earlier run's results are still in "
+                        + ssaDirectory.getText() + "\nand could not be replaced: "
+                        + String.join(", ", notReplaced) + "\n\n"
+                        + "This run was left in " + myTempDir.getAbsolutePath()
+                        + " and is what the results window below shows.");
             }
 
             // Opened from wherever the files actually are. With no results

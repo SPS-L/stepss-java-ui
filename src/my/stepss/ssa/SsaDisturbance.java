@@ -66,6 +66,17 @@ public final class SsaDisturbance {
     }
 
     /**
+     * What the generated disturbance file is called for a given run.
+     *
+     * @param basename the run's basename, which must satisfy
+     *     {@link #validBasename}
+     * @return the file name, with no directory part
+     */
+    public static String fileName(String basename) {
+        return basename + "Eig.dst";
+    }
+
+    /**
      * Parses an analysis time from user input.
      *
      * @param text the field contents
