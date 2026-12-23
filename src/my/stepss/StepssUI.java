@@ -2713,7 +2713,7 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * A path from one of the file fields, resolved the way the engine will.
      *
-     * <p>The engine runs with {@code myTempDir} as its working directory (see
+     * <p>The engine runs with {@code workDir} as its working directory (see
      * {@link #runSimulationActionPerformed}), so a relative name in the command
      * file resolves against that and not against the JVM's own directory. The
      * fields hold both forms: an absolute path when the user picked the file,
@@ -2965,6 +2965,9 @@ public class StepssUI extends javax.swing.JFrame {
      */
     static final String DIAGRAM_OUTPUT = "in_diagram.svg";
 
+    /** The power-flow command file, in the working directory. */
+    private static final String PFC_COMMAND_FILE = "PFCcmd.txt";
+
     /**
      * The three command-file lines that render one template.
      *
@@ -2992,11 +2995,13 @@ public class StepssUI extends javax.swing.JFrame {
      * the solved values with every placeholder gone. This check is what stops
      * that, so it is not belt and braces.
      *
+     * <p>The callers that keep a run from overwriting a loaded file rely on it
+     * for the same reason.
+     *
      * <p>Falls back to the absolute paths when either cannot be canonicalised.
-     * That direction is the safe one only because the output name is fixed and
-     * lives in the working directory, so the two are almost always both
-     * canonicalisable, and a residual false negative costs the template rather
-     * than the run. There is nothing downstream to catch it.
+     * A false negative there costs the user's file, and nothing downstream
+     * catches it; it is rare because one side is always a file or folder of
+     * the GUI's choosing.
      */
     private static boolean sameFile(File a, File b) {
         try {
@@ -3032,7 +3037,7 @@ public class StepssUI extends javax.swing.JFrame {
     private static String createPFCCommandFile(List<JTextField> rows, JTextField diagram,
             File workDir) {
         try {
-            FileWriter ryt = new FileWriter(workDir.getAbsolutePath() + System.getProperty("file.separator") + "PFCcmd.txt");
+            FileWriter ryt = new FileWriter(workDir.getAbsolutePath() + System.getProperty("file.separator") + PFC_COMMAND_FILE);
             BufferedWriter out = new BufferedWriter(ryt);
             out.write("");
             out.flush();
@@ -3110,13 +3115,6 @@ public class StepssUI extends javax.swing.JFrame {
                     return "The one-line diagram file " + templateFile.getName()
                             + " does not exist. Choose another on the System Data tab,"
                             + " or clear the slot.";
-                }
-                if (sameFile(templateFile, new File(workDir, DIAGRAM_OUTPUT))) {
-                    out.close();
-                    return "The one-line diagram template is the file the power"
-                            + " flow writes its result to, so running would"
-                            + " overwrite your template with its own output."
-                            + " Move it or rename it, then run again.";
                 }
                 out.append(diagramCommands(templateFile.getAbsolutePath(), DIAGRAM_OUTPUT));
             }
@@ -5459,22 +5457,34 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_loadData1ActionPerformed
 
     /**
-     * Deletes every file a previous power-flow run may have left in
-     * {@code workDir}: the four legacy-named .res exports, the in_svc.res
-     * and in_flow.res exports added for helios' per-table export mechanism,
-     * the in_volt_trfo.dat file whose appearance signals a completed run (see
-     * the completion thread in {@link #runPFActionPerformed}), and
-     * {@link #DIAGRAM_OUTPUT}. Called at the start of a run so a run that
-     * helios aborts partway through cannot leave any of the previous run's
-     * results, diagram included, looking like they belong to the run just
-     * made.
+     * The results a power-flow run leaves in its working directory: the four
+     * legacy-named .res exports, the in_svc.res and in_flow.res exports added
+     * for helios' per-table export mechanism, the in_volt_trfo.dat file whose
+     * appearance signals a completed run (see the completion thread in
+     * {@link #runPFActionPerformed}), and {@link #DIAGRAM_OUTPUT}.
+     */
+    private static final List<String> PFC_RESULT_FILES = List.of(
+            "in_net.res", "in_trfo.res", "in_gen.res", "in_bal.res",
+            "in_svc.res", "in_flow.res", "in_volt_trfo.dat", DIAGRAM_OUTPUT);
+
+    /** The files a power-flow run writes or deletes in {@code workDir}. */
+    private static List<File> powerFlowRunFiles(File workDir) {
+        List<File> files = new ArrayList<>();
+        for (String name : PFC_RESULT_FILES) {
+            files.add(new File(workDir, name));
+        }
+        files.add(new File(workDir, PFC_COMMAND_FILE));
+        return files;
+    }
+
+    /**
+     * Deletes every file of {@link #PFC_RESULT_FILES} from {@code workDir}.
+     * Called at the start of a run so a run that helios aborts partway through
+     * cannot leave any of the previous run's results, diagram included,
+     * looking like they belong to the run just made.
      */
     private static void deletePFCResultFiles(File workDir) {
-        String[] resultFiles = {
-            "in_net.res", "in_trfo.res", "in_gen.res", "in_bal.res",
-            "in_svc.res", "in_flow.res", "in_volt_trfo.dat", DIAGRAM_OUTPUT
-        };
-        for (String name : resultFiles) {
+        for (String name : PFC_RESULT_FILES) {
             Path p = Paths.get(workDir.getAbsolutePath(), name);
             if (Files.exists(p)) {
                 try {
@@ -5489,8 +5499,14 @@ public class StepssUI extends javax.swing.JFrame {
     /**
      * Gets {@code workDir} ready for a power-flow run: empties the last of
      * {@code rows}, writes PFCcmd.txt from them, and deletes the previous
-     * run's results. Returns null on success, or why the command file could
-     * not be written, on the convention of {@link #createPFCCommandFile}.
+     * run's results. Returns null on success, or why the run is refused, on
+     * the convention of {@link #createPFCCommandFile}.
+     *
+     * <p>A run is refused before anything is written or deleted when another
+     * row, the diagram slot or one of {@code others} names one of
+     * {@link #powerFlowRunFiles}. That file is the user's, and the run would
+     * destroy it. {@code others} are the fields the power flow does not read
+     * and a dynamic run does.
      *
      * <p>The command file must not name a file this method deletes. The last
      * row is row ten, which Add Helios results to data points at
@@ -5503,7 +5519,17 @@ public class StepssUI extends javax.swing.JFrame {
      * initialisation file the next dynamic run reads, and a refusal must not
      * drop it from that run unnoticed.
      */
-    static String preparePowerFlowRun(List<JTextField> rows, JTextField diagram, File workDir) {
+    static String preparePowerFlowRun(List<JTextField> rows, JTextField diagram,
+            List<JTextField> others, File workDir) {
+        List<JTextField> filled = new ArrayList<>(rows.subList(0, rows.size() - 1));
+        filled.add(diagram);
+        filled.addAll(others);
+        File loaded = loadedAmong(filled, workDir, powerFlowRunFiles(workDir));
+        if (loaded != null) {
+            return "The power flow overwrites or deletes " + loaded.getName()
+                    + " in the working directory, and that file is one of the loaded"
+                    + " files. Load a copy under another name, then run again.";
+        }
         JTextField solutionRow = rows.get(rows.size() - 1);
         String solution = solutionRow.getText();
         solutionRow.setText("");
@@ -5523,7 +5549,8 @@ public class StepssUI extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(this, "<html>The file <B>helios</B> does not exist.</html>", "Executable not found!", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        String problem = preparePowerFlowRun(dataFileList, fileDiagram, myTempDir);
+        String problem = preparePowerFlowRun(dataFileList, fileDiagram,
+                List.of(fileDist, fileObs), myTempDir);
         if (problem != null) {
             banner.warn(problem);
             return;
@@ -5559,7 +5586,7 @@ public class StepssUI extends javax.swing.JFrame {
         // helios matches "-t" as its own argv token and takes the path as the next
         // one; the concatenated Fortran form "-t<path>" is never recognised.
         command.addArgument("-t");
-        command.addArgument(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + "PFCcmd.txt");
+        command.addArgument(myTempDir.getAbsolutePath() + System.getProperty("file.separator") + PFC_COMMAND_FILE);
 
         simulExecutorResultHandler = new DefaultExecuteResultHandler();
         simulExecutor = new DefaultExecutor();
@@ -5934,11 +5961,12 @@ public class StepssUI extends javax.swing.JFrame {
      * solution worth keeping has to leave the temp directory to survive, and
      * without this button the only way to reuse one was to solve it again.
      *
-     * <p>Defaults to the folder the case was loaded from, under helios' own
-     * name for the file, so saving several solutions of one case is a matter
-     * of editing the name in the dialog: in_volt_trfo_intact.dat,
-     * in_volt_trfo_n1.dat, and so on. Nothing downstream depends on the name -
-     * slot 10 holds whatever path it is given.
+     * <p>Suggests {@link #suggestedSolutionFile} in the folder the case was
+     * loaded from. Several solutions of one case are kept by editing the name
+     * in the dialog: in_volt_trfo_intact.dat, in_volt_trfo_n1.dat, and so on.
+     * Nothing downstream depends on the name - slot 10 holds whatever path
+     * it is given. The one target refused is a file the run itself writes or
+     * deletes, see {@link #solutionTargetProblem}.
      */
     private void savePFSolutionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_savePFSolutionActionPerformed
         File solution = new File(myTempDir.getAbsolutePath()
@@ -5947,7 +5975,7 @@ public class StepssUI extends javax.swing.JFrame {
             banner.warn("There is no power flow solution to save. Run the power flow first.");
             return;
         }
-        File suggested = new File(caseDirectory(), "in_volt_trfo.dat");
+        File suggested = suggestedSolutionFile(caseDirectory());
         fileChooser.setSelectedFile(suggested);
         fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
         fileChooser.setDialogTitle("Save power flow solution");
@@ -5957,6 +5985,11 @@ public class StepssUI extends javax.swing.JFrame {
             return;
         }
         File target = fileChooser.getSelectedFile();
+        String problem = solutionTargetProblem(target, myTempDir);
+        if (problem != null) {
+            banner.warn(problem);
+            return;
+        }
         if (target.exists()) {
             int response = JOptionPane.showConfirmDialog(this, "Overwrite existing file?",
                     "Confirm Overwrite", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
@@ -5974,6 +6007,31 @@ public class StepssUI extends javax.swing.JFrame {
                     "Save failed", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_savePFSolutionActionPerformed
+
+    /**
+     * The file the save dialog above suggests in {@code folder}. Its name is
+     * none of the names a power-flow run writes or deletes, because the folder
+     * is often the working directory itself.
+     */
+    static File suggestedSolutionFile(File folder) {
+        return new File(folder, "in_volt_trfo_saved.dat");
+    }
+
+    /**
+     * Why the power-flow solution cannot be saved to {@code target}, or null
+     * when it can: a file the run writes or deletes in {@code workDir} does
+     * not outlive the next run.
+     */
+    static String solutionTargetProblem(File target, File workDir) {
+        for (File runFile : powerFlowRunFiles(workDir)) {
+            if (sameFile(target, runFile)) {
+                return "The solution cannot be saved as " + runFile.getName()
+                        + " in the working directory, because the next power flow"
+                        + " overwrites or deletes that file. Choose another name or folder.";
+            }
+        }
+        return null;
+    }
 
     /**
      * Where a case's own files live, used as the starting point for the save
