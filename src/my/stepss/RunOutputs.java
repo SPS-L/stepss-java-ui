@@ -13,7 +13,8 @@ import java.util.List;
  * <p>RAMSES opens output.trj for writing only once data loading and
  * initialisation have succeeded, so a run it stops before then writes
  * nothing and an earlier run's file would still be there. Run simulation
- * deletes that file before the launch, and Extract curves and Save current
+ * deletes that file before the launch, having asked first when this session
+ * did not write it (see {@link SessionFiles}), and Extract curves and Save current
  * trajectory are offered on the file being there afterwards, so the two
  * buttons only ever act on what the last run wrote. A run the engine stops
  * on purpose after initialisation leaves a partial trajectory, which is the

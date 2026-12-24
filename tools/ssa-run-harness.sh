@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the headless checks on the files a small-signal run writes and deletes:
-# refusing a run that would replace a loaded file, clearing the previous run's
-# results and copying the new ones to the results directory. This repository
-# has no unit-test framework; this is the substitute.
+# refusing a run that would replace a loaded file, asking before it replaces one
+# this session did not write, clearing the previous run's results and copying
+# the new ones to the results directory. This repository has no unit-test
+# framework; this is the substitute.
 #
 # lib/commons-io and lib/commons-exec are on the classpath for the reason
 # tools/diagram-harness.sh gives: the check calls StepssUI statics, and loading

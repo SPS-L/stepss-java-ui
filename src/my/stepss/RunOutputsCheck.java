@@ -4,14 +4,20 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
+import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 
 /**
- * Headless checks for what a simulation run does with the previous run's
- * trajectory: deleting it before the engine starts, and offering Extract
- * curves and Save current trajectory only when a trajectory is on disk.
+ * Headless checks for what a simulation run does with the files already in
+ * the working directory: asking before it replaces one this session did not
+ * write, deleting the previous run's trajectory before the engine starts, and
+ * offering Extract curves and Save current trajectory only when a trajectory
+ * is on disk.
  *
  * <p>Run from {@code tools/run-outputs-harness.sh}; this repository has no
  * unit-test framework.
@@ -30,6 +36,11 @@ public final class RunOutputsCheck {
         checkAnUndeletableTrajectoryIsReported();
         checkOnlyWhatTheRunWritesIsListed();
         checkALoadedFileTheRunWritesRefusesIt();
+        checkAForeignFileIsAskedAboutOnce();
+        checkTheSessionsOwnFilesAreNotAskedAbout();
+        checkAFileChangedSinceIsAskedAbout();
+        checkAFileTheRunNeverReachedIsStillTheUsers();
+        checkALoadedFileRefusesWithoutAQuestion();
         checkClearDeletesOnlyTheRunsOwnTraces();
         checkAnExtractionNeverReusesAName();
         checkTheEngineCanReadWhereItsInputIs();
@@ -142,21 +153,166 @@ public final class RunOutputsCheck {
                         dir, written) == null);
     }
 
+    /** The six files a run that saves everything writes, none of them there yet. */
+    private static List<File> everyOutput(File dir) {
+        return RunOutputs.written(dir, true, true, true, true, true);
+    }
+
+    /** Asks before a run on {@code written}, and returns what {@code runProblem} says. */
+    private static String ask(SessionFiles session, File dir, List<File> written,
+            int answer, List<String> asked, JTextField... loaded) {
+        return StepssUI.runProblem(List.of(loaded), dir, written,
+                files -> OverwritePrompt.allows(question -> {
+                    asked.add(question);
+                    return answer;
+                }, files, session.foreign(files)));
+    }
+
+    /** Which of {@code files} the only question in {@code asked} names. */
+    private static List<String> named(List<String> asked, List<File> files) {
+        return asked.size() != 1 ? List.of() : names(files).stream()
+                .filter(asked.get(0)::contains).collect(Collectors.toList());
+    }
+
+    /** Writes files that are not there yet, the way a run of this session does. */
+    private static void writeAsTheSession(SessionFiles session, List<File> files)
+            throws IOException {
+        Map<File, SessionFiles.Stamp> before = session.state(files);
+        for (File file : files) {
+            touch(file);
+        }
+        session.record(before);
+    }
+
+    private static void checkAForeignFileIsAskedAboutOnce() throws IOException {
+        File dir = emptyDir();
+        List<File> written = everyOutput(dir);
+        check("a run that replaces nothing asks nothing", ask(new SessionFiles(), dir,
+                written, JOptionPane.NO_OPTION, new ArrayList<>()) == null);
+        for (File file : written) {
+            Files.write(file.toPath(), ("USER " + file.getName()).getBytes(StandardCharsets.UTF_8));
+            file.deleteOnExit();
+        }
+        SessionFiles session = new SessionFiles();
+
+        for (int answer : new int[]{JOptionPane.NO_OPTION, JOptionPane.CLOSED_OPTION}) {
+            List<String> asked = new ArrayList<>();
+            String problem = ask(session, dir, written, answer, asked);
+            check("answer " + answer + ": one question names all six files",
+                    named(asked, written).equals(names(written)));
+            check("answer " + answer + ": the run does not start and reports nothing",
+                    StepssUI.KEPT.equals(problem));
+            boolean same = true;
+            for (File file : written) {
+                same &= new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)
+                        .equals("USER " + file.getName());
+            }
+            check("answer " + answer + ": every file is as it was", same);
+        }
+        check("yes lets the run start", ask(session, dir, written,
+                JOptionPane.YES_OPTION, new ArrayList<>()) == null);
+    }
+
+    private static void checkTheSessionsOwnFilesAreNotAskedAbout() throws IOException {
+        File dir = emptyDir();
+        List<File> written = everyOutput(dir);
+        SessionFiles session = new SessionFiles();
+        writeAsTheSession(session, written);
+        touch(new File(dir, "notes.txt"));
+
+        List<String> asked = new ArrayList<>();
+        check("the session's own files let the run start",
+                ask(session, dir, written, JOptionPane.NO_OPTION, asked) == null);
+        check("and nothing is asked", asked.isEmpty());
+        check("the files are its own by another spelling of the folder",
+                session.owns(new File(dir, "../" + dir.getName() + "/output.trj")));
+        check("a file next to them that it did not write is not",
+                !session.owns(new File(dir, "notes.txt")));
+    }
+
+    private static void checkAFileChangedSinceIsAskedAbout() throws IOException {
+        File dir = emptyDir();
+        List<File> written = everyOutput(dir);
+        SessionFiles session = new SessionFiles();
+        writeAsTheSession(session, written);
+        File trajectory = new File(dir, RunOutputs.TRAJECTORY);
+        FileTime time = Files.getLastModifiedTime(trajectory.toPath());
+
+        Files.write(trajectory.toPath(), "another program's\n".getBytes(StandardCharsets.UTF_8));
+        Files.setLastModifiedTime(trajectory.toPath(), time);
+        List<String> asked = new ArrayList<>();
+        ask(session, dir, written, JOptionPane.NO_OPTION, asked);
+        check("a file of another size is asked about, alone",
+                named(asked, written).equals(List.of("output.trj")));
+
+        File script = new File(dir, RunOutputs.RUNTIME_SCRIPT);
+        time = Files.getLastModifiedTime(script.toPath());
+        touch(script);
+        Files.setLastModifiedTime(script.toPath(), FileTime.fromMillis(time.toMillis() + 5000));
+        check("a file rewritten in place at the same size is not the session's any more",
+                !session.owns(script));
+        check("the script is deleted", script.delete());
+
+        File trace = new File(dir, RunOutputs.CONT_TRACE);
+        time = Files.getLastModifiedTime(trace.toPath());
+        check("the trajectory and the trace are deleted", trajectory.delete() && trace.delete());
+        touch(trace);
+        Files.setLastModifiedTime(trace.toPath(), FileTime.fromMillis(time.toMillis() + 5000));
+        asked.clear();
+        ask(session, dir, written, JOptionPane.NO_OPTION, asked);
+        check("a file recreated at another time is asked about, alone",
+                named(asked, written).equals(List.of("cont.trace")));
+    }
+
+    /** The user agreed to lose the file, but the engine stopped before it opened it. */
+    private static void checkAFileTheRunNeverReachedIsStillTheUsers() throws IOException {
+        File dir = emptyDir();
+        List<File> written = everyOutput(dir);
+        touch(new File(dir, RunOutputs.CONT_TRACE));
+        SessionFiles session = new SessionFiles();
+        Map<File, SessionFiles.Stamp> before = session.state(written);
+        touch(new File(dir, RunOutputs.TRAJECTORY));
+        session.record(before);
+
+        List<String> asked = new ArrayList<>();
+        ask(session, dir, written, JOptionPane.NO_OPTION, asked);
+        check("a file the run never reached is asked about again, alone",
+                named(asked, written).equals(List.of("cont.trace")));
+    }
+
+    private static void checkALoadedFileRefusesWithoutAQuestion() throws IOException {
+        File dir = emptyDir();
+        File trajectory = new File(dir, RunOutputs.TRAJECTORY);
+        touch(trajectory);
+        touch(new File(dir, RunOutputs.CONT_TRACE));
+
+        List<String> asked = new ArrayList<>();
+        String problem = ask(new SessionFiles(), dir, everyOutput(dir),
+                JOptionPane.YES_OPTION, asked, new JTextField(trajectory.getAbsolutePath()));
+        check("a loaded file refuses the run and is named",
+                problem != null && problem.contains("output.trj"));
+        check("without a question about the others", asked.isEmpty());
+    }
+
     private static void checkClearDeletesOnlyTheRunsOwnTraces() throws IOException {
-        File dir = previousRun();
-        File cont = new File(dir, "cont.trace");
+        File dir = emptyDir();
         File init = new File(dir, "init.trace");
+        File cont = new File(dir, "cont.trace");
         File disc = new File(dir, "disc.trace");
+        File elsewhere = new File(emptyDir(), "init.trace");
+        SessionFiles session = new SessionFiles();
+        writeAsTheSession(session, List.of(init, cont, elsewhere));
         touch(disc);
 
-        StepssUI.deleteTraces(List.of(cont, init),
-                List.of(new JTextField(init.getAbsolutePath())), dir);
+        StepssUI.deleteTraces(session, List.of(new JTextField(init.getAbsolutePath())), dir);
         check("a trace the run wrote is deleted", !cont.exists());
         check("a trace loaded since is kept", init.isFile());
         check("a trace no run wrote is kept", disc.isFile());
+        check("a trace in a working directory left since is kept", elsewhere.isFile());
 
-        StepssUI.deleteTraces(List.of(init), List.of(), new File(dir, "another"));
-        check("a trace in a working directory left since is kept", init.isFile());
+        Files.write(init.toPath(), "another program's\n".getBytes(StandardCharsets.UTF_8));
+        StepssUI.deleteTraces(session, List.of(), dir);
+        check("a trace something else changed since is kept", init.isFile());
     }
 
     /**

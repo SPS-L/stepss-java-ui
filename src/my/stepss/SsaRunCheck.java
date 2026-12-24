@@ -8,8 +8,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import my.stepss.ssa.SsaArchive;
 
@@ -22,8 +25,8 @@ import my.stepss.ssa.SsaArchive;
  * unit-test framework.
  *
  * <p>The invariant under test is that a run never overwrites or deletes a file
- * the user has loaded, nor its own results, while an earlier run's leftovers
- * still go.
+ * the user has loaded, nor its own results, nor without asking a file this
+ * session did not write, while an earlier run's leftovers still go.
  */
 public final class SsaRunCheck {
 
@@ -46,6 +49,11 @@ public final class SsaRunCheck {
         checkALoadedFileInTheResultsDirectoryRefusesTheRun();
         checkAFileTheCopyDoesNotReplaceIsAllowed();
         checkUnloadedLeftoversAreCleared();
+        checkDecliningKeepsEveryFile();
+        checkARepeatedAnalysisIsNotAskedAbout();
+        checkFilesInTwoFoldersAreToldApart();
+        checkALoneFileInTheResultsDirectoryIsGivenByPath();
+        checkAFolderSpelledAnotherWayIsAskedAboutOnce();
         checkResultsAreCopiedToAnotherDirectory();
         checkResultsSurviveWhenTheDirectoryIsTheWorkingOne();
 
@@ -72,10 +80,28 @@ public final class SsaRunCheck {
             disturbance.setText(write(new File(work, "case.dst"), "disturbance"));
         }
 
+        /** Every question asked, all of them answered with {@link #answer}. */
+        final List<String> asked = new ArrayList<>();
+        final SessionFiles session = new SessionFiles();
+        int answer = JOptionPane.NO_OPTION;
+
         String prepare(File resultsDir) throws IOException {
+            return prepare(resultsDir, files -> true);
+        }
+
+        String prepareAsking(File resultsDir) throws IOException {
+            return prepare(resultsDir, files -> OverwritePrompt.allows(question -> {
+                asked.add(question);
+                return answer;
+            }, files, session.foreign(files)));
+        }
+
+        private String prepare(File resultsDir, Predicate<List<File>> mayReplace)
+                throws IOException {
             List<JTextField> loaded = new ArrayList<>(rows);
             loaded.add(disturbance);
-            return StepssUI.prepareSsaRun(loaded, work, resultsDir, BASE, 0.001, true);
+            return StepssUI.prepareSsaRun(loaded, work, resultsDir, BASE, 0.001, true,
+                    mayReplace);
         }
     }
 
@@ -131,6 +157,84 @@ public final class SsaRunCheck {
         check("other_modes.dat is kept", new File(c.work, "other_modes.dat").isFile());
         check("the settings file is written", new File(c.work, "ssaEig.dat").isFile());
         check("the disturbance is written", new File(c.work, "ssaEig.dst").isFile());
+    }
+
+    private static void checkDecliningKeepsEveryFile() throws IOException {
+        List<String> names = List.of("ssa_modes.dat", "ssa_val.dat", "ssaEig.dst", "ssaEig.dat");
+        Case c = new Case();
+        for (String name : names) {
+            write(new File(c.work, name), "user data");
+        }
+        List<String> before = snapshot(c.root);
+
+        String problem = c.prepareAsking(c.work);
+        check("declining stops the analysis and reports nothing", StepssUI.KEPT.equals(problem));
+        check("declining leaves every file as it was", snapshot(c.root).equals(before));
+        check("one question was asked", c.asked.size() == 1);
+        for (String name : names) {
+            check("and it names " + name, question(c).contains(name));
+        }
+
+        c.answer = JOptionPane.YES_OPTION;
+        check("agreeing lets the analysis start", c.prepareAsking(c.work) == null);
+        check("and clears the results in its way", !new File(c.work, "ssa_modes.dat").exists());
+    }
+
+    private static void checkARepeatedAnalysisIsNotAskedAbout() throws IOException {
+        Case c = new Case();
+        Map<File, SessionFiles.Stamp> before =
+                c.session.state(StepssUI.ssaRunFiles(c.work, c.results, BASE));
+        check("the first analysis starts", c.prepareAsking(c.results) == null);
+        for (String name : SsaArchive.members(BASE)) {
+            write(new File(c.work, name), "this run");
+        }
+        StepssUI.copySsaResults(c.work, c.results, BASE);
+        c.session.record(before);
+
+        check("the same analysis starts again", c.prepareAsking(c.results) == null);
+        check("and nothing was asked: " + c.asked, c.asked.isEmpty());
+    }
+
+    private static void checkFilesInTwoFoldersAreToldApart() throws IOException {
+        Case c = new Case();
+        String inWork = write(new File(c.work, "ssa_modes.dat"), "user data");
+        String inResults = write(new File(c.results, "ssa_modes.dat"), "user data");
+
+        c.prepareAsking(c.results);
+        check("one question covers both folders", c.asked.size() == 1);
+        check("and gives the path of each file",
+                question(c).contains(inWork) && question(c).contains(inResults));
+    }
+
+    /**
+     * The working directory's file of the same name is the session's own, so
+     * the name alone would read as that one.
+     */
+    private static void checkALoneFileInTheResultsDirectoryIsGivenByPath() throws IOException {
+        Case c = new Case();
+        List<File> files = StepssUI.ssaRunFiles(c.work, c.results, BASE);
+        Map<File, SessionFiles.Stamp> before = c.session.state(files);
+        write(new File(c.work, "ssa_modes.dat"), "this session");
+        c.session.record(before);
+        String inResults = write(new File(c.results, "ssa_modes.dat"), "user data");
+
+        c.prepareAsking(c.results);
+        check("a lone file in the results directory is given by its path: " + c.asked,
+                question(c).contains(inResults));
+    }
+
+    private static void checkAFolderSpelledAnotherWayIsAskedAboutOnce() throws IOException {
+        Case c = new Case();
+        write(new File(c.work, "ssa_modes.dat"), "user data");
+
+        c.prepareAsking(new File(c.root, "results/../work"));
+        check("a file reached by two spellings of its folder is named once: " + c.asked,
+                c.asked.size() == 1 && question(c).split("ssa_modes\\.dat", -1).length == 2);
+    }
+
+    /** The first question asked, or an empty one. */
+    private static String question(Case c) {
+        return c.asked.isEmpty() ? "" : c.asked.get(0);
     }
 
     /** The pair the engine left is copied, and a stale third file goes. */

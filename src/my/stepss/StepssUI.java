@@ -28,14 +28,12 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.prefs.Preferences;
@@ -3019,11 +3017,42 @@ public class StepssUI extends javax.swing.JFrame {
                 + " not overwrite it.";
     }
 
-    /** Deletes the traces earlier runs wrote in {@code workDir}, except any loaded since. */
-    static void deleteTraces(Collection<File> traces, List<JTextField> loaded, File workDir) {
-        for (File trace : traces) {
-            if (workDir.equals(trace.getParentFile())
-                    && loadedAmong(loaded, workDir, List.of(trace)) == null) {
+    /**
+     * What stops a run whose files the user chose to keep. There is nothing to
+     * report, unlike every other reason a run does not start.
+     */
+    static final String KEPT = "";
+
+    /**
+     * Why a run may not write {@code written}: the sentence of
+     * {@link #loadedFileProblem}, {@link #KEPT} when {@code mayReplace} is
+     * false, or null when it may. A loaded file refuses the run without the
+     * question, since no answer to it would let the run start.
+     */
+    static String runProblem(List<JTextField> loaded, File workDir, List<File> written,
+            Predicate<List<File>> mayReplace) {
+        String problem = loadedFileProblem(loaded, workDir, written);
+        if (problem != null) {
+            return problem;
+        }
+        return mayReplace.test(written) ? null : KEPT;
+    }
+
+    /** Asks about those of {@code files} that exist and this session did not write. */
+    private boolean mayReplace(List<File> files) {
+        return OverwritePrompt.allows(this, files, sessionFiles.foreign(files));
+    }
+
+    /**
+     * Deletes the traces in {@code workDir} that this session wrote, except
+     * any loaded since. Any other file of a trace's name is not the GUI's to
+     * delete.
+     */
+    static void deleteTraces(SessionFiles session, List<JTextField> loaded, File workDir) {
+        for (String name : List.of(RunOutputs.INIT_TRACE, RunOutputs.CONT_TRACE,
+                RunOutputs.DISC_TRACE)) {
+            File trace = new File(workDir, name);
+            if (session.owns(trace) && loadedAmong(loaded, workDir, List.of(trace)) == null) {
                 trace.delete();
             }
         }
@@ -3851,10 +3880,31 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_loadSSADirActionPerformed
 
     /**
+     * The files a small-signal run writes or deletes: the settings and the
+     * disturbance, everything the engine writes under {@code base} in
+     * {@code workDir}, and the results copied to {@code resultsDir}. When the
+     * two folders are one, the results are listed twice.
+     */
+    static List<File> ssaRunFiles(File workDir, File resultsDir, String base) {
+        List<File> files = new ArrayList<>();
+        files.add(new File(workDir, my.stepss.ssa.SsaSettings.fileName(base)));
+        files.add(new File(workDir, my.stepss.ssa.SsaDisturbance.fileName(base)));
+        for (String name : my.stepss.ssa.SsaArchive.members(base)) {
+            files.add(new File(workDir, name));
+        }
+        for (String suffix : my.stepss.ssa.SsaArchive.RESULT_SUFFIXES) {
+            files.add(new File(resultsDir, base + suffix));
+        }
+        return files;
+    }
+
+    /**
      * Gets {@code workDir} ready for a small-signal run: writes the
      * disturbance and the settings file, and deletes the previous run's
      * results under {@code base}. Returns null on success, or why the run
-     * must not start, on the convention of {@link #createPFCCommandFile}.
+     * must not start, on the convention of {@link #createPFCCommandFile}, or
+     * {@link #KEPT} when {@code mayReplace} is false. Nothing is written or
+     * deleted before {@code mayReplace} is asked.
      *
      * @param loaded every field that names a file the user loaded
      * @param workDir the run's working directory
@@ -3862,26 +3912,18 @@ public class StepssUI extends javax.swing.JFrame {
      * @param base the results basename, already validated
      * @param analysisTime when to linearise, in seconds
      * @param forceSyn whether the engine needs $OMEGA_REF SYN
+     * @param mayReplace whether the run may replace the files of
+     *        {@link #ssaRunFiles}
      */
     static String prepareSsaRun(List<JTextField> loaded, File workDir,
-            File resultsDir, String base, double analysisTime, boolean forceSyn)
+            File resultsDir, String base, double analysisTime, boolean forceSyn,
+            Predicate<List<File>> mayReplace)
             throws IOException {
-        File settingsFile = new File(workDir, my.stepss.ssa.SsaSettings.fileName(base));
-        File dstFile = new File(workDir, my.stepss.ssa.SsaDisturbance.fileName(base));
-
         // Refused before anything is written or deleted: a loaded file of one
         // of these names is the user's, and the run would destroy it and then
         // hand the engine what is left. The fields the analysis does not read
         // count too, because the next time-domain run does read them.
-        List<File> replaced = new ArrayList<>();
-        replaced.add(settingsFile);
-        replaced.add(dstFile);
-        for (String name : my.stepss.ssa.SsaArchive.members(base)) {
-            replaced.add(new File(workDir, name));
-        }
-        for (String suffix : my.stepss.ssa.SsaArchive.RESULT_SUFFIXES) {
-            replaced.add(new File(resultsDir, base + suffix));
-        }
+        List<File> replaced = ssaRunFiles(workDir, resultsDir, base);
         File clash = loadedAmong(loaded, workDir, replaced);
         if (clash != null) {
             return "The run needs to write " + clash.getName()
@@ -3890,9 +3932,13 @@ public class StepssUI extends javax.swing.JFrame {
                     + " that file under another name, so the analysis does not"
                     + " overwrite it.";
         }
+        if (!mayReplace.test(replaced)) {
+            return KEPT;
+        }
 
         // The record carries a basename and a time and nothing else,
         // which every engine reads, so there is no capability gate here.
+        File dstFile = new File(workDir, my.stepss.ssa.SsaDisturbance.fileName(base));
         FileUtils.writeStringToFile(dstFile,
                 my.stepss.ssa.SsaDisturbance.text(base, analysisTime), "UTF-8");
 
@@ -3906,6 +3952,7 @@ public class StepssUI extends javax.swing.JFrame {
         // the frame the case set, so it is given $SCHEME DE alone. The
         // user's own solver settings file is never touched, so the next
         // time-domain run is unaffected by having analysed the case.
+        File settingsFile = new File(workDir, my.stepss.ssa.SsaSettings.fileName(base));
         FileUtils.writeStringToFile(settingsFile,
                 my.stepss.ssa.SsaSettings.text(forceSyn), "UTF-8");
 
@@ -3970,6 +4017,9 @@ public class StepssUI extends javax.swing.JFrame {
         // because the basename is the user's to choose: the EIG argument
         // names all three output files, so a per-run basename is what lets
         // several runs share one directory.
+
+        // What the run's files were before it, once it may replace them.
+        Map<File, SessionFiles.Stamp> replaced = Map.of();
         try {
             // First, before anything is written or deleted. createCommandFile
             // refuses this too, but it does so from inside the run, which is
@@ -4019,8 +4069,14 @@ public class StepssUI extends javax.swing.JFrame {
                     .analysesEitherFrame(engineVersion);
             File resultsDir = ssaDirectory.getText().isEmpty()
                     ? myTempDir : new File(ssaDirectory.getText());
+            Map<File, SessionFiles.Stamp> before =
+                    sessionFiles.state(ssaRunFiles(myTempDir, resultsDir, base));
             String problem = prepareSsaRun(loadedFileFields(), myTempDir, resultsDir, base,
-                    analysisTime, forceSyn);
+                    analysisTime, forceSyn, this::mayReplace);
+            if (KEPT.equals(problem)) {
+                return;
+            }
+            replaced = before;
             if (problem != null) {
                 banner.warn(problem);
                 return;
@@ -4111,6 +4167,10 @@ public class StepssUI extends javax.swing.JFrame {
             showSsaResults(resultsDir, base);
         } catch (InterruptedException | IOException ex) {
             Logger.getLogger(StepssUI.class.getName()).log(Level.SEVERE, null, ex);
+        } finally {
+            // However the analysis ended: the generated disturbance and
+            // settings are the session's own even when the engine refused.
+            sessionFiles.record(replaced);
         }
     }//GEN-LAST:event_ssaButton1ActionPerformed
 
@@ -4331,7 +4391,11 @@ public class StepssUI extends javax.swing.JFrame {
                 if (!fileOps.sameFile(srcFile, destFile) && !OverwritePrompt.allows(this, destFile)) {
                     return;
                 }
+                // The copy is the session's own: the user has the original. The
+                // folder's own output.trj is not copied and stays the user's.
+                Map<File, SessionFiles.Stamp> before = sessionFiles.state(List.of(destFile));
                 fileOps.copyFiletoFile(srcFile, destFile);
+                sessionFiles.record(before);
                 saveTrajToFileButton.setEnabled(true);
                 runDyngraphButton.setEnabled(true);
             }
@@ -4806,8 +4870,7 @@ public class StepssUI extends javax.swing.JFrame {
         saveSimulOutput.setEnabled(false);
         stopSimulationButton.setEnabled(false);
         savedOutputBool = false;
-        deleteTraces(runTraces, loadedFileFields(), myTempDir);
-        runTraces.clear();
+        deleteTraces(sessionFiles, loadedFileFields(), myTempDir);
         ownFile("output.trace").delete();
         runSimulation.setEnabled(true);
     }//GEN-LAST:event_clearSimulOutputActionPerformed
@@ -4923,7 +4986,12 @@ public class StepssUI extends javax.swing.JFrame {
         final List<File> written = ssa ? List.of() : RunOutputs.written(myTempDir,
                 saveOutputTrajButton.isSelected(), saveInitButton.isSelected(),
                 saveContTrace.isSelected(), saveDiscTrace.isSelected(), runtimeCurves);
-        String problem = loadedFileProblem(loadedFileFields(), myTempDir, written);
+        // Before createCommandFile, which writes the command file and switches
+        // the trace buttons: a run the user declines changes neither.
+        String problem = runProblem(loadedFileFields(), myTempDir, written, this::mayReplace);
+        if (KEPT.equals(problem)) {
+            return;
+        }
         if (problem == null) {
             problem = createCommandFile();
         }
@@ -5022,15 +5090,13 @@ public class StepssUI extends javax.swing.JFrame {
                         runtimeCur.getName());
             }
         }
+        // After the deletions above and before the engine can write anything, so
+        // that what differs once it has exited is what this run wrote.
+        final Map<File, SessionFiles.Stamp> before = sessionFiles.state(written);
         boolean started = false;
         try {
             simulExecutor.execute(command, simulExecutorResultHandler);
             started = true;
-            for (File file : written) {
-                if (file.getName().endsWith(".trace")) {
-                    runTraces.add(file);
-                }
-            }
             statusBar.running("Simulating");
             runSimulation.setEnabled(false);
         } catch (IOException ex) {
@@ -5143,6 +5209,9 @@ public class StepssUI extends javax.swing.JFrame {
                         runStop = null;
                         runWatchdog = null;
                     }
+                    // Before Run is offered again, so that the next run does
+                    // not ask about this one's files.
+                    sessionFiles.record(before);
                     runSimulation.setEnabled(true);
                     // On the file, not on how the run ended. See RunOutputs.
                     boolean trajectory = saveTrajectory
@@ -6873,9 +6942,8 @@ public class StepssUI extends javax.swing.JFrame {
     private Platform platform;
     private Toolchain toolchain;
     private File toolDir = null;
-    // The traces this session's runs wrote, which Clear deletes. A file of a
-    // trace's name that no run here wrote is not the GUI's to delete.
-    private final Set<File> runTraces = new LinkedHashSet<>();
+    /** What this session's runs wrote, which the next may replace and Clear may delete. */
+    private final SessionFiles sessionFiles = new SessionFiles();
     private File myTempDir = null;
     /**
      * Where this session has been putting extracted examples, so a second one

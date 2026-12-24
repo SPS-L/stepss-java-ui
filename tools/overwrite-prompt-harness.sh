@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs the headless checks on the prompt every save shows before it replaces a
-# file. This repository has no unit-test framework; this is the substitute.
+# Runs the headless checks on the prompt a save or a RAMSES run shows before it
+# replaces a file. This repository has no unit-test framework; this is the
+# substitute.
 #
 # java.io.tmpdir follows TMPDIR because the checks write their fixtures there,
 # and some sandboxes mount /tmp read-only while pointing TMPDIR somewhere

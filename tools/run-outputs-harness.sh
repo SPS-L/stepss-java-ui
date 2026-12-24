@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs the headless checks on the trajectory a simulation run leaves behind:
-# deleting the previous run's output.trj before the launch, refusing a run that
-# would write over a loaded file, deleting only its own traces, offering
+# Runs the headless checks on the files a simulation run replaces and leaves
+# behind: asking before it replaces a file this session did not write, deleting
+# the previous run's output.trj before the launch, refusing a run that would
+# write over a loaded file, deleting only its own traces, offering
 # Extract curves and Save current trajectory only when one is on disk, and
 # extracting curves only to file names that are free. This repository has no
 # unit-test framework; this is the substitute.

@@ -8,8 +8,8 @@ import java.util.List;
 import javax.swing.JOptionPane;
 
 /**
- * Headless checks for when a save may replace a file: never without asking,
- * and only on an explicit yes.
+ * Headless checks for when a save or a run may replace a file: never without
+ * asking, and only on an explicit yes.
  *
  * <p>Run from {@code tools/overwrite-prompt-harness.sh}; this repository has
  * no unit-test framework. See {@link OverwritePrompt} for the rule.
@@ -25,6 +25,8 @@ public final class OverwritePromptCheck {
         checkOnlyYesReplaces();
         checkANewFileIsNotAskedAbout();
         checkEveryExistingFileIsNamed();
+        checkFilesInTwoFoldersAreListedByPath();
+        checkEveryFileOfASmallSignalRunIsNamed();
         checkALongListFitsTheScreen();
 
         System.out.println(failures == 0 ? "ALL OVERWRITE PROMPT CHECKS PASSED"
@@ -70,31 +72,71 @@ public final class OverwritePromptCheck {
         check("and not the one that is not", !question.contains("absent.plt"));
     }
 
-    private static void checkALongListFitsTheScreen() throws IOException {
-        List<String> asked = new ArrayList<>();
-        File[] files = new File[25];
-        for (int i = 0; i < files.length; i++) {
-            files[i] = file("exc_generated_model_" + i + ".f90");
+    /** The same name in two folders is two files, which the question must show. */
+    private static void checkFilesInTwoFoldersAreListedByPath() throws IOException {
+        File one = file("ssa_modes.dat");
+        File other = file("ssa_modes.dat");
+        String question = question(one, other);
+        check("files in two folders are listed by path",
+                question.contains(one.getAbsolutePath())
+                && question.contains(other.getAbsolutePath()));
+    }
+
+    /** A small-signal run replaces up to twelve files. */
+    private static void checkEveryFileOfASmallSignalRunIsNamed() throws IOException {
+        File[] files = files(12);
+        String question = question(files);
+        boolean all = true;
+        for (File file : files) {
+            all &= question.contains(file.getName());
         }
-        OverwritePrompt.allows(q -> {
-            asked.add(q);
-            return JOptionPane.NO_OPTION;
-        }, files);
-        String[] lines = asked.get(0).split("\n");
+        check("twelve files are all named", all);
+        check("by name alone when they share a folder",
+                !question.contains(files[0].getParent()));
+    }
+
+    private static void checkALongListFitsTheScreen() throws IOException {
+        String question = question(files(25));
+        String[] lines = question.split("\n");
         int longest = 0;
         for (String line : lines) {
             longest = Math.max(longest, line.length());
         }
         check("a long list is one name a line, " + longest + " characters at most",
                 longest <= 60);
-        check("and is cut short, at " + lines.length + " lines", lines.length <= 16);
-        check("and says how many it leaves out", asked.get(0).contains("and 15 more"));
+        check("and is cut short, at " + lines.length + " lines", lines.length <= 18);
+        check("and says how many it leaves out", question.contains("and 13 more"));
+    }
+
+    /** The question a save to {@code targets} asks. */
+    private static String question(File... targets) {
+        String[] asked = new String[1];
+        OverwritePrompt.allows(q -> {
+            asked[0] = q;
+            return JOptionPane.NO_OPTION;
+        }, targets);
+        return asked[0];
+    }
+
+    /** {@code count} empty files in one temporary folder, all removed on exit. */
+    private static File[] files(int count) throws IOException {
+        File dir = Files.createTempDirectory("overwrite").toFile();
+        dir.deleteOnExit();
+        File[] files = new File[count];
+        for (int i = 0; i < count; i++) {
+            files[i] = file(dir, "exc_generated_model_" + i + ".f90");
+        }
+        return files;
     }
 
     /** An empty file in a temporary folder of its own, both removed on exit. */
     private static File file(String name) throws IOException {
         File dir = Files.createTempDirectory("overwrite").toFile();
         dir.deleteOnExit();
+        return file(dir, name);
+    }
+
+    private static File file(File dir, String name) throws IOException {
         File file = new File(dir, name);
         file.deleteOnExit();
         Files.createFile(file.toPath());
