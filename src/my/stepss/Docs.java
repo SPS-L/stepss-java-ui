@@ -101,8 +101,6 @@ public final class Docs {
             page("gui/running/", "Running a Simulation");
     public static final Page EXTRACTING_CURVES =
             page("gui/running/#5-extract-the-curves", "Extracting the curves");
-    public static final Page REAL_TIME_PLOTTING =
-            page("gui/first-run/#real-time-plotting", "Real-time plotting");
 
     /** The Simulation Guide, which owns the file formats and the settings. */
     public static final Page FILE_FORMATS =
@@ -145,8 +143,7 @@ public final class Docs {
     public static final Page[] DISTURBANCE_FILE = {DISTURBANCES};
     public static final Page[] DIAGRAM_FILE = {ONE_LINE_DIAGRAM};
 
-    public static final Page[] RUNTIME_OBSERVABLES = {
-        TAB_OBSERVABLES_RUNTIME, REAL_TIME_PLOTTING};
+    public static final Page[] RUNTIME_OBSERVABLES = {TAB_OBSERVABLES_RUNTIME};
     public static final Page[] RECORDING_TO_FILE = {TAB_OBSERVABLES_RECORDING};
     public static final Page[] OBSERVABLES_FILE_ROW = {
         OBSERVABLES_FILE, TAB_OBSERVABLES_RECORDING};
