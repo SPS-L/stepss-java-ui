@@ -1,0 +1,71 @@
+name: Check
+
+# Builds the jar and runs the headless harnesses on every push to main and on
+# every pull request. The release workflow does both too, with the same runner
+# script, before it commits or drafts anything.
+#
+# It needs STEPSS_TOKEN because `ant jar` fetches the pinned RAMSES, Helios,
+# DYNGRAPH and CODEGEN binaries from the releases of private repositories, and
+# the built-in token reaches this repository alone. GitHub gives no secrets to
+# a pull request from a fork, so the first step stops such a run with an
+# explanation.
+#
+# No `${{ }}` expression is ever interpolated into the text of a `run:` script,
+# for the reason at the top of release.yml. Values arrive through `env:`.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check that the component releases can be read
+        env:
+          GH_TOKEN: ${{ secrets.STEPSS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::STEPSS_TOKEN is empty, so the private component releases this build needs cannot be read. A pull request from a fork has no access to them; a maintainer can push the branch to this repository to run the checks."
+            exit 1
+          fi
+
+      - name: Check out
+        uses: actions/checkout@v7
+
+      # The Java the release job builds the jar with.
+      - name: Set up Java 11
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: Test the release tooling
+        run: python3 -m unittest discover -s tools/ci/tests -t .
+
+      # Runner images drop tools between versions, and the build assumes ant.
+      - name: Ensure ant is available
+        run: |
+          set -euo pipefail
+          if ! command -v ant > /dev/null 2>&1; then
+            echo "ant is not on this runner image; installing it."
+            sudo apt-get update
+            sudo apt-get install -y ant
+          fi
+          ant -version
+
+      - name: Build the jar
+        env:
+          GH_TOKEN: ${{ secrets.STEPSS_TOKEN }}
+        run: ant jar
+
+      - name: Verify the bundled toolchain
+        run: java -cp dist/stepss.jar my.stepss.platform.ToolchainDump
+
+      - name: Run the harnesses
+        run: tools/run-harnesses.sh

@@ -281,6 +281,13 @@ jobs:
         if: steps.bump.outputs.proceed == 'true'
         run: java -cp dist/stepss.jar my.stepss.platform.ToolchainDump
 
+      # The same script check.yml runs on a push. Here it covers the pins the
+      # bump has just moved, which no push has built.
+      - name: Run the harnesses
+        if: steps.bump.outputs.proceed == 'true'
+        timeout-minutes: 15
+        run: tools/run-harnesses.sh
+
       - name: Compose the release notes
         if: steps.bump.outputs.proceed == 'true'
         env:

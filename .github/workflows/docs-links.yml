@@ -1,0 +1,50 @@
+name: Documentation links
+
+# Asks the documentation site whether every address behind a ? button still
+# resolves, anchor included. The run is red when one does not.
+#
+# Separate from check.yml because the answer depends on another repository: a
+# heading renamed there breaks a link here without any change to this code, and
+# that must not fail a push or a release. The weekly run is what notices it.
+#
+# Only the classes behind the check are compiled, with the libraries this
+# repository carries, so it needs neither the component binaries nor a token.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/my/stepss/Docs.java
+      - src/my/stepss/DocsCheck.java
+      - tools/docs-harness.sh
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java 11
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      # Docs builds the ? buttons too, so javac also needs the classes
+      # behind them (from src) and the Commons Exec types those use (from lib).
+      - name: Compile the documentation classes
+        run: |
+          set -euo pipefail
+          mkdir -p build/classes
+          javac -sourcepath src -cp 'lib/*' -d build/classes \
+            src/my/stepss/Docs.java src/my/stepss/DocsCheck.java
+
+      - name: Check every address against the site
+        run: tools/docs-harness.sh

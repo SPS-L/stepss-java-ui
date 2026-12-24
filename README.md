@@ -53,6 +53,19 @@ On macOS, the current RAMSES, DYNGRAPH, and CODEGEN builds are dynamically linke
 
 Compiling custom models is optional and needs a Fortran toolchain on your machine: `gfortran`, GNU `make`, and OpenBLAS. On Debian/Ubuntu that is `sudo apt install gfortran make libopenblas-dev`; on macOS `brew install gcc openblas`; on Windows install [MSYS2](https://www.msys2.org/) and run `pacman -S mingw-w64-x86_64-gcc-fortran mingw-w64-x86_64-openblas make` (STEPSS looks in `C:\msys64`, or wherever `MSYS2_ROOT` points). The bundled module kits are gfortran-ABI-specific and each platform's default compiler matches its own kit; if yours does not, STEPSS reports the exact compiler version to install. Everything else in STEPSS works without any of this.
 
+### Running the checks
+
+```bash
+tools/run-harnesses.sh              # every harness, after `ant jar`
+tools/run-harnesses.sh docs ssa     # only the named ones
+```
+
+The script runs each `tools/<name>-harness.sh` against the built classes, without a display, and ends with a table of the results. All of them run even when one fails, and the exit status is 1 if any did. A harness also fails when it prints nothing or prints a `skip` line that the script does not list as expected. A new `tools/<name>-harness.sh` is picked up by its name and needs no registration. `deb-harness.sh` is the one left out, because it needs the built package and Docker (see [Native installers](#native-installers)).
+
+Every push to `main` and every pull request builds the jar and runs these checks (`check.yml`), together with the tests of the release tooling; the release workflow runs them too. A pull request from a fork cannot build, because it has no access to the private component releases; a maintainer can push the branch to this repository to run it.
+
+The addresses behind the ? buttons are checked against the live documentation site by a separate workflow (`docs-links.yml`), every week, by hand, and on a push that changes them, so a heading renamed on the site does not block a push or a release. Locally that is `tools/docs-harness.sh`; `run-harnesses.sh` runs only the part of it that needs no network.
+
 ### Refreshing the application's marks
 
 The window icon and the About lockup are PNGs in `src/my/stepss/`, rendered from the SVG sources in [stepss-docs](https://github.com/SPS-L/stepss-docs) `src/assets`, in a light and a dark variant each. They are stored rasterised so that nothing renders vectors while the window is being built; the cost is that they go stale when the artwork changes, and the build does not notice. This used to buy something further, that no SVG library shipped at all, which stopped being true when Batik arrived to draw the one-line diagram. Re-export all fourteen with:
@@ -95,7 +108,7 @@ The bundled example test systems are re-pinned by the same run, but they never t
 
 STEPSS checks for a newer release when it starts and says so on the banner across the top of the window, with a link to the release page. It never blocks startup on that check and says nothing when it cannot reach github.com. Turn it off under **Tools → Check for updates at startup**.
 
-Nothing is published until the build and the toolchain check have both passed. The commit that re-pins the build is pushed immediately before the draft is created, and because a draft carries no tag (see [Native installers](#native-installers) for why the release is drafted rather than published outright), a run that fails leaves no tag and no release behind, and re-running it publishes under the same version number. Any failure opens an issue.
+Nothing is published until the build, the toolchain check and the harnesses have all passed. The commit that re-pins the build is pushed immediately before the draft is created, and because a draft carries no tag (see [Native installers](#native-installers) for why the release is drafted rather than published outright), a run that fails leaves no tag and no release behind, and re-running it publishes under the same version number. Any failure opens an issue.
 
 Release numbers follow the pinned RAMSES version, with a counter for releases driven by the other components: `v3.55`, then `v3.55.1`, `v3.55.2`, and so on until RAMSES itself moves.
 
