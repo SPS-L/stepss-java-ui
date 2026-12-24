@@ -31,6 +31,7 @@ public final class RunOutputsCheck {
         checkOnlyWhatTheRunWritesIsListed();
         checkALoadedFileTheRunWritesRefusesIt();
         checkClearDeletesOnlyTheRunsOwnTraces();
+        checkAnExtractionNeverReusesAName();
         checkTheEngineCanReadWhereItsInputIs();
 
         System.out.println(failures == 0 ? "ALL RUN OUTPUTS CHECKS PASSED"
@@ -159,6 +160,30 @@ public final class RunOutputsCheck {
     }
 
     /**
+     * DYNGRAPH opens both files of an extraction for writing, so one of them
+     * being there is enough to pass a name over.
+     */
+    private static void checkAnExtractionNeverReusesAName() throws IOException {
+        File dir = emptyDir();
+        check("the first extraction is tempGnupOut",
+                StepssUI.extractionBase(dir, 1).equals(new File(dir, "tempGnupOut")));
+        check("the second is tempGnupOut-2",
+                StepssUI.extractionBase(dir, 2).equals(new File(dir, "tempGnupOut-2")));
+        check("an empty folder gives the first name", StepssUI.freeExtraction(dir, 1) == 1);
+        check("a name an open window uses is not taken again once its files are gone",
+                StepssUI.freeExtraction(dir, 3) == 3);
+
+        touch(new File(dir, "tempGnupOut.cur"));
+        check("a .cur alone passes its name over", StepssUI.freeExtraction(dir, 1) == 2);
+        touch(new File(dir, "tempGnupOut-2.plt"));
+        check("and so does the next name's .plt", StepssUI.freeExtraction(dir, 1) == 3);
+
+        File other = emptyDir();
+        touch(new File(other, "tempGnupOut.plt"));
+        check("a .plt alone passes its name over", StepssUI.freeExtraction(other, 1) == 2);
+    }
+
+    /**
      * The engine cannot open every path outside ASCII on Windows, and the
      * temporary directory there carries the user's name.
      */
@@ -171,6 +196,12 @@ public final class RunOutputsCheck {
         File used = StepssUI.engineInput(greek, work, "cmd.txt");
         check("the working directory is used when it is not", work.equals(used.getParentFile()));
         check("under a name that is not the user's cmd.txt", !used.getName().equals("cmd.txt"));
+    }
+
+    private static File emptyDir() throws IOException {
+        File dir = Files.createTempDirectory("runout").toFile();
+        dir.deleteOnExit();
+        return dir;
     }
 
     private static List<String> names(List<File> files) {

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Runs the headless checks on the trajectory a simulation run leaves behind:
 # deleting the previous run's output.trj before the launch, refusing a run that
-# would write over a loaded file, deleting only its own traces, and offering
-# Extract curves and Save current trajectory only when one is on disk. This
-# repository has no unit-test framework; this is the substitute.
+# would write over a loaded file, deleting only its own traces, offering
+# Extract curves and Save current trajectory only when one is on disk, and
+# extracting curves only to file names that are free. This repository has no
+# unit-test framework; this is the substitute.
 #
 # The jars in lib/ are on the classpath because the checks load StepssUI for
 # its headless helpers.

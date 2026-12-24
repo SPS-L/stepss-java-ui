@@ -4507,6 +4507,25 @@ public class StepssUI extends javax.swing.JFrame {
         startPlotRun(runner, trajectory, selections);
     }
 
+    /** The path of extraction {@code number}'s files in {@code dir}, without their extension. */
+    static File extractionBase(File dir, int number) {
+        return new File(dir, number == 1 ? "tempGnupOut" : "tempGnupOut-" + number);
+    }
+
+    /**
+     * The first extraction number from {@code from} on whose names are both
+     * free in {@code dir}. DYNGRAPH replaces its output files without asking,
+     * and the working directory may hold a user's, or an earlier session's.
+     */
+    static int freeExtraction(File dir, int from) {
+        int number = from;
+        while (new File(extractionBase(dir, number) + ".cur").exists()
+                || new File(extractionBase(dir, number) + ".plt").exists()) {
+            number++;
+        }
+        return number;
+    }
+
     /**
      * Writes the replay file and starts the non-interactive {@code -t} run.
      *
@@ -4531,15 +4550,11 @@ public class StepssUI extends javax.swing.JFrame {
         File selCmd = engineInput("sel.cmd");
         // One basename per extraction, so a second extraction cannot overwrite
         // the files a window opened on the first is still showing, and so Save
-        // in that window keeps meaning its own data. The first is still called
-        // tempGnupOut, so anything that has ever looked for that name by hand
-        // still finds the newest single-extraction session's files.
-        extractionCount++;
-        String base = extractionCount == 1
-                ? "tempGnupOut"
-                : "tempGnupOut-" + extractionCount;
-        File outputBase = new File(myTempDir.getAbsolutePath()
-                + System.getProperty("file.separator") + base);
+        // in that window keeps meaning its own data. Counting on from the last
+        // number keeps a window's name its own even when its files are deleted,
+        // and names already in the working directory are passed over.
+        extractionCount = freeExtraction(myTempDir, extractionCount + 1);
+        File outputBase = extractionBase(myTempDir.getAbsoluteFile(), extractionCount);
         lastExtractionBase = outputBase;
         try {
             // Left in place after the run: it is the first thing worth
@@ -6901,7 +6916,7 @@ public class StepssUI extends javax.swing.JFrame {
      */
     private File lastExtractionBase;
 
-    /** How many extractions this session has run, which names their files. */
+    /** The number in the last extraction's file names, 0 before the first. */
     private int extractionCount;
 
     /**
