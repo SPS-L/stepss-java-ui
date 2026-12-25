@@ -205,7 +205,8 @@ public final class ModelCompiler {
     /**
      * Child environment for make. On Windows the MSYS2 directories are
      * prepended so make, gfortran, OpenBLAS and the bash that check-deps needs
-     * are all resolvable even when STEPSS was launched outside an MSYS2 shell.
+     * are all resolvable even when STEPSS was launched outside an MSYS2 shell,
+     * and MSYSTEM is set as that shell would set it.
      * On macOS Homebrew's directory is prepended, for an application started
      * from Finder. Returns null on Linux, which Commons Exec reads as
      * "inherit".
@@ -222,6 +223,10 @@ public final class ModelCompiler {
         }
         path.append((String) env.get("PATH"));
         EnvironmentUtils.addVariableToEnvironment(env, "PATH=" + path);
+        String msystem = FortranToolchain.msystem(platform);
+        if (msystem != null) {
+            EnvironmentUtils.addVariableToEnvironment(env, "MSYSTEM=" + msystem);
+        }
         return env;
     }
 

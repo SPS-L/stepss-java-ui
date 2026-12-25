@@ -37,7 +37,7 @@ public final class PlatformLauncher {
      *
      * <p>PATH here is the JVM's own PATH, inherited from however STEPSS was
      * launched. That is not always the whole story: on Windows the MSYS2
-     * installer does not put {@code C:\msys64\mingw64\bin} on the system PATH,
+     * installer does not put {@code C:/msys64/ucrt64/bin} on the system PATH,
      * so a user who has installed exactly the documented toolchain still has
      * no gfortran visible to this process. Callers that know about such a
      * location (see {@code FortranToolchain.extraPathEntries}) pass it here,

@@ -75,6 +75,11 @@ public final class CodegenOutputsCheck {
         touch(expected.get(1));
         check("nothing is missing with every file there",
                 CodegenOutputs.missing(expected).isEmpty());
+
+        Files.write(expected.get(0).toPath(), new byte[0]);
+        check("an empty file counts as missing",
+                CodegenOutputs.missing(expected).equals(
+                        Collections.singletonList("exc_A.f90")));
     }
 
     private static void checkARunStartsFromAnEmptyFolder() throws IOException {

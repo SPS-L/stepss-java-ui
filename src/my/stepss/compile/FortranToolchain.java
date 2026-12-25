@@ -103,7 +103,7 @@ public final class FortranToolchain {
      *
      * <p>The lookup searches {@link #extraPathEntries} before PATH, for the
      * same reason {@link #findMake} falls back to MSYS2: on Windows the MSYS2
-     * installer does not add {@code C:\msys64\mingw64\bin} to the system PATH,
+     * installer does not add {@code C:/msys64/ucrt64/bin} to the system PATH,
      * so a user who installed exactly what the missing-tool dialog and the
      * README tell them to install still has no gfortran on the JVM's PATH.
      * Probing PATH alone told those users to install what they had just
@@ -279,11 +279,10 @@ public final class FortranToolchain {
      * Every MSYS2 install root that exists, in preference order. Plural because
      * a machine can genuinely have two: {@code scoop install msys2} does not
      * displace an MSYS2 already at {@code C:\msys64}, and only one of them is
-     * likely to have had {@code pacman -S mingw-w64-x86_64-gcc-fortran} run in
-     * it. Returning only the first would mean a Scoop-installed MSYS2 with no
+     * likely to have had {@code pacman -S mingw-w64-ucrt-x86_64-gcc-fortran}
+     * run in it. Returning only the first would mean a Scoop-installed MSYS2 with no
      * gfortran in it hid a complete toolchain sitting beside it, so
-     * {@link #extraPathEntries} searches all of them and lets the compiler
-     * probe decide.
+     * {@link #msysToolBin} searches all of them for the compiler.
      */
     static List<File> msysRoots() {
         List<File> out = new ArrayList<File>();
@@ -340,7 +339,8 @@ public final class FortranToolchain {
      * Directories prepended to PATH for the build, so the toolchain is found
      * when it sits outside the PATH this process was started with.
      *
-     * <p>On Windows these are MSYS2's tool directories. On macOS it is
+     * <p>On Windows these are MSYS2's tool directories, as chosen by
+     * {@link #msysPathEntries}. On macOS it is
      * Homebrew's: an application started from Finder or the Dock gets
      * {@code /usr/bin:/bin:/usr/sbin:/sbin} and not the PATH of the user's
      * shell, so gfortran, and the {@code brew} that the kit's Makefile asks
@@ -349,15 +349,76 @@ public final class FortranToolchain {
     public static List<String> extraPathEntries(Platform p) {
         List<String> out = new ArrayList<String>();
         if (p.isWindows()) {
-            List<File> roots = msysRoots();
-            for (int i = 0; i < roots.size(); i++) {
-                out.add(new File(roots.get(i), "mingw64\\bin").getAbsolutePath());
-                out.add(new File(roots.get(i), "usr\\bin").getAbsolutePath());
-            }
+            out.addAll(msysPathEntries(msysRoots()));
         } else if (p == Platform.MACOS_ARM64) {
             out.add(HOMEBREW_BIN);
         }
         return out;
+    }
+
+    /**
+     * The MSYS2 environments that can hold the compiler, in preference order.
+     * UCRT64 is the one the kit is built in and the one MSYS2 maintains. An
+     * installation that has its gfortran in MINGW64 builds the same kit.
+     */
+    private static final String[] MSYS_ENVIRONMENTS = {"ucrt64", "mingw64"};
+
+    /**
+     * The directory holding gfortran in the given MSYS2 installations, or null
+     * if none has it. Every installation is searched for one environment
+     * before the next environment is tried.
+     */
+    static File msysToolBin(List<File> roots) {
+        for (String environment : MSYS_ENVIRONMENTS) {
+            for (File root : roots) {
+                File bin = new File(new File(root, environment), "bin");
+                if (new File(bin, "gfortran.exe").isFile()) {
+                    return bin;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What a build needs on PATH from the given MSYS2 installations: the one
+     * directory the compiler is in, then {@code usr\bin} of each for make and
+     * bash, the compiler's own installation first. Never the tool directories
+     * of two environments, whose runtime and OpenBLAS DLLs share names.
+     */
+    static List<String> msysPathEntries(List<File> roots) {
+        List<String> out = new ArrayList<String>();
+        File bin = msysToolBin(roots);
+        if (bin != null) {
+            out.add(bin.getAbsolutePath());
+            out.add(usrBin(bin.getParentFile().getParentFile()));
+        }
+        for (File root : roots) {
+            if (!out.contains(usrBin(root))) {
+                out.add(usrBin(root));
+            }
+        }
+        return out;
+    }
+
+    private static String usrBin(File root) {
+        return new File(new File(root, "usr"), "bin").getAbsolutePath();
+    }
+
+    /**
+     * The {@code MSYSTEM} value a build has to run under, or null where there
+     * is no such variable. An MSYS2 shell sets it, and {@code uname} derives
+     * the platform name from it, so a build started from this process has to
+     * set it itself: without it the kit's Makefile takes the environment for
+     * the plain MSYS shell and refuses to run.
+     */
+    static String msystem(Platform p) {
+        return p.isWindows() ? msystem(msysToolBin(msysRoots())) : null;
+    }
+
+    static String msystem(File toolBin) {
+        return toolBin == null ? "UCRT64"
+                : toolBin.getParentFile().getName().toUpperCase(java.util.Locale.ROOT);
     }
 
     static String missingToolMessage(String tool, Platform p) {
@@ -369,8 +430,8 @@ public final class FortranToolchain {
                         + "administrator rights:\n"
                         + "    scoop install msys2\n"
                         + "Either way, then run this in an MSYS2 shell:\n"
-                        + "    pacman -S mingw-w64-x86_64-gcc-fortran "
-                        + "mingw-w64-x86_64-openblas make\n"
+                        + "    pacman -S mingw-w64-ucrt-x86_64-gcc-fortran "
+                        + "mingw-w64-ucrt-x86_64-openblas make\n"
                         + "STEPSS looks for MSYS2 in C:\\msys64, in Scoop's apps directory, "
                         + "or wherever MSYS2_ROOT points.";
             case MACOS_ARM64:

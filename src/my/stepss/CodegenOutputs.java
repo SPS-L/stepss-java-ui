@@ -21,7 +21,7 @@ import java.util.Set;
  * emptied before each run, so what is in it afterwards is what that run wrote.
  *
  * <p>An exit code of 0 is not enough to call a run a success: every file its
- * models should produce has to be there as well.
+ * models should produce has to be there as well, with something in it.
  *
  * <p>Swing-free so that {@link CodegenOutputsCheck} can exercise it headless.
  */
@@ -95,13 +95,13 @@ public final class CodegenOutputs {
     }
 
     /**
-     * The names of the expected files that are not there. A run that exited 0
-     * succeeded only when this is empty.
+     * The names of the expected files that are not there or are empty. A run
+     * that exited 0 succeeded only when this is empty.
      */
     static List<String> missing(List<File> expected) {
         List<String> names = new ArrayList<>();
         for (File file : expected) {
-            if (!file.isFile()) {
+            if (!file.isFile() || file.length() == 0) {
                 names.add(file.getName());
             }
         }

@@ -31,6 +31,7 @@ public final class CompileHarness {
         checkCompilerSelection();
         checkExtraDirectorySearch();
         checkMsysCandidates();
+        checkMsysEnvironmentChoice();
         checkHomebrewPathEntry();
         checkKitResetMessage();
         checkGuardFailureClearsBuiltExecutable();
@@ -261,7 +262,7 @@ public final class CompileHarness {
      * The lookup {@code pickCompiler} uses must find a compiler that sits
      * in a directory given to it explicitly and is <em>not</em> on PATH. That
      * is the whole Windows/MSYS2 case, which cannot be run on Linux: MSYS2
-     * installs gfortran into {@code C:\msys64\mingw64\bin} and leaves it off
+     * installs gfortran into {@code C:/msys64/ucrt64/bin} and leaves it off
      * the system PATH, so probing PATH alone would report "gfortran was not
      * found" to users who had installed exactly what the dialog asked for. Here a
      * stub with a deliberately unguessable name stands in for that compiler:
@@ -368,6 +369,62 @@ public final class CompileHarness {
         List<String> same = FortranToolchain.msysCandidates(
                 null, "C:\\Users\\eleni\\scoop", "C:\\Users\\eleni");
         expect("a SCOOP that is just the default location is not listed twice", 2, same.size());
+    }
+
+    /**
+     * Which MSYS2 environment a Windows build uses, checked on stand-in
+     * directory trees so that it runs on any platform. PATH and MSYSTEM have
+     * to name the same environment, and PATH only one.
+     */
+    private static void checkMsysEnvironmentChoice() {
+        java.io.File dir = null;
+        try {
+            dir = java.nio.file.Files.createTempDirectory("stepss-harness-msys").toFile();
+            java.io.File empty = new java.io.File(dir, "empty");
+            java.io.File old = new java.io.File(dir, "old");
+            java.io.File both = new java.io.File(dir, "both");
+            stubGfortran(old, "mingw64");
+            stubGfortran(both, "mingw64");
+            stubGfortran(both, "ucrt64");
+
+            expectMsys("UCRT64 is taken when both environments have a compiler", "UCRT64",
+                    Arrays.asList(path(both, "ucrt64"), path(both, "usr")), both);
+            expectMsys("MINGW64 is taken when only it has a compiler", "MINGW64",
+                    Arrays.asList(path(old, "mingw64"), path(old, "usr")), old);
+            expectMsys("UCRT64 in a later installation wins over MINGW64 in an earlier one",
+                    "UCRT64", Arrays.asList(path(both, "ucrt64"), path(both, "usr"),
+                            path(empty, "usr"), path(old, "usr")), empty, old, both);
+            expectMsys("with no compiler, make is still found and the default is UCRT64",
+                    "UCRT64", Collections.singletonList(path(empty, "usr")), empty);
+            expect("there is no MSYSTEM off Windows", null,
+                    FortranToolchain.msystem(Platform.LINUX_X86_64));
+            expect("the missing-tool message installs the UCRT64 compiler", true,
+                    FortranToolchain.missingToolMessage("gfortran", Platform.WINDOWS_X86_64)
+                            .contains("mingw-w64-ucrt-x86_64-gcc-fortran"));
+        } catch (java.io.IOException ex) {
+            fail("MSYS2 environment choice threw: " + ex);
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    private static void expectMsys(String what, String msystem, List<String> path,
+            java.io.File... roots) {
+        List<java.io.File> list = Arrays.asList(roots);
+        expect(what, path, FortranToolchain.msysPathEntries(list));
+        expect(what + ": MSYSTEM", msystem,
+                FortranToolchain.msystem(FortranToolchain.msysToolBin(list)));
+    }
+
+    private static String path(java.io.File root, String environment) {
+        return new java.io.File(new java.io.File(root, environment), "bin").getAbsolutePath();
+    }
+
+    private static void stubGfortran(java.io.File root, String environment)
+            throws java.io.IOException {
+        java.io.File bin = new java.io.File(path(root, environment));
+        java.nio.file.Files.createDirectories(bin.toPath());
+        java.nio.file.Files.write(new java.io.File(bin, "gfortran.exe").toPath(), new byte[0]);
     }
 
     /**
