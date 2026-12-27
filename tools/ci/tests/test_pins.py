@@ -76,6 +76,21 @@ class VersionKeyTest(unittest.TestCase):
         self.assertIsNone(pins.version_key("nightly"))
 
 
+class RamsesVersionTest(unittest.TestCase):
+    def test_accepts_two_unpadded_whole_numbers(self):
+        for version in ("4.7", "4.10", "5.0", "0.1", "10.20"):
+            with self.subTest(version=version):
+                self.assertTrue(pins.is_ramses_version(version))
+
+    def test_refuses_everything_else(self):
+        for version in (
+            "4.07", "4.06", "5.00", "04.7", "4.7.1", "4", "4.", ".7", "",
+            "v4.7", "4.7-rc1", "4.7\n", " 4.7", "+4.7", "4.\u0667",
+        ):
+            with self.subTest(version=version):
+                self.assertFalse(pins.is_ramses_version(version))
+
+
 class ExpandTest(unittest.TestCase):
     def test_substitutes_the_token(self):
         self.assertEqual(

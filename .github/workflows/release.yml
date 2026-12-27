@@ -205,7 +205,8 @@ jobs:
                     "would rebuild STEPSS on older components and demote the "
                     "newest release, so this is left to a human: either the "
                     "upstream release is a backport and nothing is wrong, or "
-                    "the pin has to be moved by hand.")
+                    "its tag is not a valid release number and has to be cut "
+                    "again, or the pin has to be moved by hand.")
           PY
           )
           if [ -n "$body" ]; then

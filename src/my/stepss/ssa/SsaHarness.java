@@ -1217,44 +1217,65 @@ public final class SsaHarness {
             + "Version:  3.74 (Full Version)\n\n"
             + "Part of the STEPSS simulation platform -- https://stepss.sps-lab.org\n";
 
+    /** The version line of a banner, with the number as the engine prints it. */
+    private static String bannerOf(String number) {
+        return BANNER.replace(" 3.79", number);
+    }
+
     private static void checkEngineVersionParsesBanner() {
-        expect("banner version", 3.79,
-                round(EngineVersion.parseBanner(BANNER), 2));
+        expect("banner version", "3.79", EngineVersion.parseBanner(BANNER));
+        // The number is kept as text: read as a decimal, 4.10 becomes 4.1,
+        // which is another release.
+        expect("4.10 is read as 4.10", "4.10",
+                EngineVersion.parseBanner(bannerOf("4.10")));
+        expect("4.7 is read as 4.7", "4.7",
+                EngineVersion.parseBanner(bannerOf("4.7")));
+        expect("a padded number keeps its padding", "4.06",
+                EngineVersion.parseBanner(bannerOf(" 4.06")));
         // An older engine's banner still parses, parenthetical and all. The
         // GUI reads whatever engine is in use, and a Codegen build adopted
         // mid-session can predate the line losing its edition.
-        expect("an older banner still parses", 3.74,
-                round(EngineVersion.parseBanner(OLD_BANNER), 2));
+        expect("an older banner still parses", "3.74",
+                EngineVersion.parseBanner(OLD_BANNER));
         expect("and is not mistaken for a current one", false,
                 EngineVersion.writesReadableSsa(EngineVersion.parseBanner(OLD_BANNER)));
-        expect("banner with no version line", true,
-                Double.isNaN(EngineVersion.parseBanner("no banner here")));
-        expect("null banner", true,
-                Double.isNaN(EngineVersion.parseBanner(null)));
+        expect("banner with no version line", null,
+                EngineVersion.parseBanner("no banner here"));
+        expect("null banner", null, EngineVersion.parseBanner(null));
+        expect("a number too large to order is not a version", null,
+                EngineVersion.parseBanner(bannerOf("4.99999999999")));
     }
 
     /**
-     * The boundary is the whole point: 3.74 is the first engine that accepts
-     * the parameters, and it is printed from a single precision constant, so
-     * an exact {@code >=} against the parsed text is what has to hold.
+     * The boundary is the whole point: 3.79 is the first engine whose results
+     * this build reads. The two parts are ordered as whole numbers, so 4.10 is
+     * newer than 4.9 and not the same as 4.1.
      */
     private static void checkEngineVersionGuardsTheBoundary() {
         expect("3.78 writes the old format", false,
-                EngineVersion.writesReadableSsa(3.78));
+                EngineVersion.writesReadableSsa("3.78"));
         expect("3.79 writes every mode", true,
-                EngineVersion.writesReadableSsa(3.79));
+                EngineVersion.writesReadableSsa("3.79"));
         expect("3.79 parsed from a banner writes every mode", true,
                 EngineVersion.writesReadableSsa(
                         EngineVersion.parseBanner(BANNER)));
         expect("3.80 writes every mode", true,
-                EngineVersion.writesReadableSsa(3.80));
+                EngineVersion.writesReadableSsa("3.80"));
         expect("4.00 writes every mode", true,
-                EngineVersion.writesReadableSsa(4.00));
+                EngineVersion.writesReadableSsa("4.00"));
+        expect("4.7 writes every mode", true,
+                EngineVersion.writesReadableSsa("4.7"));
+        expect("4.10 writes every mode", true,
+                EngineVersion.writesReadableSsa("4.10"));
+        expect("3.100 is newer than 3.79", true,
+                EngineVersion.writesReadableSsa("3.100"));
+        expect("3.8 is older than 3.79", false,
+                EngineVersion.writesReadableSsa("3.8"));
         // An engine that could not be read must not be treated as new enough:
         // the note it then shows is harmless, and the one it would otherwise
         // hide is not.
         expect("unknown version treated as old", false,
-                EngineVersion.writesReadableSsa(Double.NaN));
+                EngineVersion.writesReadableSsa(null));
     }
 
     /**
@@ -1308,11 +1329,13 @@ public final class SsaHarness {
         expect("one record, terminated", 1, countOf(dat, ";"));
         expect("that file ends with a newline too", true, dat.endsWith("\n"));
         expect("3.87 is given the synchronous frame", false,
-                EngineVersion.analysesEitherFrame(3.87));
+                EngineVersion.analysesEitherFrame("3.87"));
         expect("3.88 keeps the frame of the case", true,
-                EngineVersion.analysesEitherFrame(3.88));
+                EngineVersion.analysesEitherFrame("3.88"));
+        expect("so does 4.10", true,
+                EngineVersion.analysesEitherFrame("4.10"));
         expect("an engine that could not be read is given the synchronous frame",
-                false, EngineVersion.analysesEitherFrame(Double.NaN));
+                false, EngineVersion.analysesEitherFrame(null));
     }
 
     /**
@@ -1394,7 +1417,11 @@ public final class SsaHarness {
     private static final String[] EQS_LINES = {"1 2 3", "4 5 6"};
 
     private static SsaArchive.Manifest fixtureManifest() {
-        return new SsaArchive.Manifest("run", Double.valueOf(3.79),
+        return manifestOf("3.79");
+    }
+
+    private static SsaArchive.Manifest manifestOf(String engineVersion) {
+        return new SsaArchive.Manifest("run", engineVersion,
                 Double.valueOf(0.001), "3.74.12");
     }
 
@@ -1435,7 +1462,17 @@ public final class SsaHarness {
             SsaArchive.Manifest written = fixtureManifest();
             SsaArchive.Manifest read = SsaArchive.Manifest.parse(written.text());
             expect("basename survives the manifest", "run", read.basename());
-            expect("engine version survives", Double.valueOf(3.79), read.engineVersion());
+            expect("engine version survives", "3.79", read.engineVersion());
+            for (String version : new String[] {"4.10", "4.7", "4.06"}) {
+                expect("engine version " + version + " survives as written", version,
+                        SsaArchive.Manifest.parse(manifestOf(version).text())
+                                .engineVersion());
+            }
+            for (String token : new String[] {"unknown", "4", "-4.7", "4.7.1"}) {
+                expect("engine_version " + token + " reads as not recorded", null,
+                        SsaArchive.Manifest.parse(manifestOf(token).text())
+                                .engineVersion());
+            }
             expect("analysis time survives", Double.valueOf(0.001), read.time());
             expect("the writing version survives", "3.74.12", read.savedBy());
             // Whoever opens the archive in a file manager reads this file and
@@ -1638,7 +1675,7 @@ public final class SsaHarness {
             SsaArchive.Loaded loaded = SsaArchive.load(target, elsewhere);
             expect(label + ": the run keeps its name", "run",
                     loaded.results().basename());
-            expect(label + ": the manifest comes back", Double.valueOf(3.79),
+            expect(label + ": the manifest comes back", "3.79",
                     loaded.manifest().engineVersion());
             expect(label + ": every mode comes back", 6,
                     loaded.results().modes().modes().size());
@@ -1857,32 +1894,40 @@ public final class SsaHarness {
      */
     private static void checkArchiveNamesTheEngineThatAnalysedIt() {
         SsaArchive.Manifest known = fixtureManifest();
-        String same = SsaArchive.describe(known, "run.zip", 3.79);
+        String same = SsaArchive.describe(known, "run.zip", "3.79");
         expect("the run and the file are named", true,
                 same.contains("\"run\"") && same.contains("run.zip"));
         expect("the engine that analysed it is named", true,
                 same.contains("RAMSES 3.79"));
         expect("the same engine is not reported as a difference", false,
                 same.contains("loaded here"));
-        // The banner prints f5.2 from a single precision constant, so two
-        // readings of one build can differ by an ulp. Reporting that as two
-        // builds would cry wolf on every load.
-        expect("an ulp of difference is still the same engine", false,
-                SsaArchive.describe(known, "run.zip", 3.7900001)
+        // 4.06 and 4.6 are two spellings of one version, so reporting them as
+        // two builds would be a false warning.
+        expect("another spelling of the number is still the same engine", false,
+                SsaArchive.describe(manifestOf("4.06"), "run.zip", "4.6")
                         .contains("loaded here"));
-        String other = SsaArchive.describe(known, "run.zip", 3.80);
+        String ten = SsaArchive.describe(manifestOf("4.10"), "run.zip", "4.10");
+        expect("engine 4.10 is named in full", true, ten.contains("RAMSES 4.10."));
+        expect("and is no difference on 4.10", false, ten.contains("loaded here"));
+        expect("4.10 on 4.9 is a difference", true,
+                SsaArchive.describe(manifestOf("4.10"), "run.zip", "4.9")
+                        .contains("RAMSES 4.10, not the 4.9 loaded here"));
+        expect("4.10 on 4.1 is a difference", true,
+                SsaArchive.describe(manifestOf("4.10"), "run.zip", "4.1")
+                        .contains("RAMSES 4.10, not the 4.1 loaded here"));
+        String other = SsaArchive.describe(known, "run.zip", "3.80");
         expect("a different engine is reported", true,
                 other.contains("not the 3.80 loaded here"));
         // The archive still names its own engine when this session has none to
         // compare against, which is the case on a machine with no licence.
-        String noEngine = SsaArchive.describe(known, "run.zip", Double.NaN);
+        String noEngine = SsaArchive.describe(known, "run.zip", null);
         expect("an unreadable local engine is not reported as a difference",
                 false, noEngine.contains("loaded here"));
         expect("but the archive's own engine is still named", true,
                 noEngine.contains("RAMSES 3.79"));
         String unknown = SsaArchive.describe(
                 new SsaArchive.Manifest("run", null, null, null),
-                "run.zip", 3.74);
+                "run.zip", "3.74");
         expect("an archive that recorded no engine says so", true,
                 unknown.contains("does not record which engine"));
         expect("and does not invent one", false, unknown.contains("RAMSES"));

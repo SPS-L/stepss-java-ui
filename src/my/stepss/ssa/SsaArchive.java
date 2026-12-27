@@ -19,6 +19,7 @@ import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import my.stepss.Version;
 
 /**
  * One small-signal run in one file: the dynamic Jacobian the analysis reduced,
@@ -115,11 +116,11 @@ public final class SsaArchive {
     public static final class Manifest {
 
         private final String basename;
-        private final Double engineVersion;
+        private final String engineVersion;
         private final Double time;
         private final String savedBy;
 
-        public Manifest(String basename, Double engineVersion, Double time,
+        public Manifest(String basename, String engineVersion, Double time,
                 String savedBy) {
             this.basename = basename;
             this.engineVersion = engineVersion;
@@ -131,8 +132,11 @@ public final class SsaArchive {
             return basename;
         }
 
-        /** The engine's own banner version, or null if it could not be read. */
-        public Double engineVersion() {
+        /**
+         * The engine's own banner version as the engine printed it, or null if
+         * it could not be read.
+         */
+        public String engineVersion() {
             return engineVersion;
         }
 
@@ -171,11 +175,10 @@ public final class SsaArchive {
                     + " Analysis tab.\n");
             text.append("#\n");
             text.append("basename ").append(basename).append('\n');
-            append(text, "engine_version", engineVersion, "%.2f");
-            append(text, "t", time, "%.6f");
-            if (savedBy != null && !savedBy.isEmpty()) {
-                text.append("saved_by ").append(savedBy).append('\n');
-            }
+            append(text, "engine_version", engineVersion);
+            append(text, "t",
+                    time == null ? null : String.format(Locale.ROOT, "%.6f", time));
+            append(text, "saved_by", savedBy);
             return text.toString();
         }
 
@@ -191,7 +194,7 @@ public final class SsaArchive {
         public static Manifest parse(String text) throws IOException {
             int version = -1;
             String basename = null;
-            Double engineVersion = null;
+            String engineVersion = null;
             Double time = null;
             String savedBy = null;
             for (String raw : text.split("\r\n|\n|\r", -1)) {
@@ -215,7 +218,7 @@ public final class SsaArchive {
                 if ("basename".equals(key)) {
                     basename = value;
                 } else if ("engine_version".equals(key)) {
-                    engineVersion = doubleOrNull(value);
+                    engineVersion = EngineVersion.versionOrNull(value);
                 } else if ("t".equals(key)) {
                     time = doubleOrNull(value);
                 } else if ("saved_by".equals(key)) {
@@ -241,12 +244,9 @@ public final class SsaArchive {
             return new Manifest(basename, engineVersion, time, savedBy);
         }
 
-        private static void append(StringBuilder text, String key, Double value,
-                String format) {
-            if (value != null) {
-                text.append(key).append(' ')
-                        .append(String.format(Locale.ROOT, format, value))
-                        .append('\n');
+        private static void append(StringBuilder text, String key, String value) {
+            if (value != null && !value.isEmpty()) {
+                text.append(key).append(' ').append(value).append('\n');
             }
         }
 
@@ -573,11 +573,11 @@ public final class SsaArchive {
      *
      * @param manifest what the archive recorded
      * @param archiveName the file the user chose, named back to them
-     * @param engineNow the version of the engine loaded now, NaN if unread
+     * @param engineNow the version of the engine loaded now, null if unread
      * @return one line, no newlines, fit for the inline banner
      */
     public static String describe(Manifest manifest, String archiveName,
-            double engineNow) {
+            String engineNow) {
         StringBuilder said = new StringBuilder("Opened the run \"")
                 .append(manifest.basename()).append("\" from ")
                 .append(archiveName).append('.');
@@ -585,16 +585,14 @@ public final class SsaArchive {
             said.append(" It does not record which engine analysed it.");
             return said.toString();
         }
-        said.append(String.format(Locale.ROOT, " Analysed by RAMSES %.2f",
-                manifest.engineVersion()));
-        // The same slack EngineVersion compares with, and for the same reason:
-        // the banner prints f5.2 from a single precision constant, so two
-        // readings of one build can differ by an ulp and must not be reported
-        // as two builds.
-        if (!Double.isNaN(engineNow)
-                && Math.abs(engineNow - manifest.engineVersion()) > 1e-4) {
-            said.append(String.format(Locale.ROOT, ", not the %.2f loaded here.",
-                    engineNow));
+        said.append(" Analysed by RAMSES ").append(manifest.engineVersion());
+        // Compared as numbers rather than as text: 4.06 and 4.6 are one
+        // version in two spellings and must not be reported as two builds.
+        int[] analysedBy = Version.key(manifest.engineVersion());
+        int[] loadedHere = Version.key(engineNow);
+        if (analysedBy != null && loadedHere != null
+                && Version.compare(analysedBy, loadedHere) != 0) {
+            said.append(", not the ").append(engineNow).append(" loaded here.");
         } else {
             said.append('.');
         }

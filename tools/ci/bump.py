@@ -19,6 +19,11 @@ PAYLOAD_CACHE = "payload-cache"
 TOOLCHAIN = os.path.join("src", "my", "stepss", "platform", "Toolchain.java")
 PROPERTIES = "versions.properties"
 
+# The components numbered by RAMSES. A URAMSES release carries the RAMSES tag,
+# so both are held to one rule: accepting a tag for one and refusing it for the
+# other would pin two different versions.
+RAMSES_NUMBERED = ("ramses", "uramses")
+
 
 class AssetNotFound(Exception):
     """An expected asset name is absent from the upstream release.
@@ -52,7 +57,7 @@ def run(repo_root, dry_run=False, up=_upstream):
         if new_version == old_version:
             continue
 
-        reason = _refusal(old_version, new_version)
+        reason = _refusal(component, old_version, new_version)
         if reason is not None:
             skipped.append(
                 {
@@ -113,7 +118,7 @@ def run(repo_root, dry_run=False, up=_upstream):
         if new_version == old_version:
             continue
 
-        reason = _refusal(old_version, new_version)
+        reason = _refusal(example, old_version, new_version)
         if reason is not None:
             skipped.append(
                 {
@@ -175,7 +180,7 @@ def run(repo_root, dry_run=False, up=_upstream):
 # broken release, and never a reason to guess at another file.
 
 
-def _refusal(old_version, new_version):
+def _refusal(name, old_version, new_version):
     """Why this bump must not happen, or None if it may.
 
     A difference from the pinned version is not by itself an upgrade. GitHub's
@@ -189,6 +194,11 @@ def _refusal(old_version, new_version):
 
     Refusing is always the safe answer: the pins stay where a human last left
     them, and the summary's "skipped" list makes the run say so out loud.
+
+    RAMSES and URAMSES are held to the shape of a RAMSES number as well (see
+    pins.is_ramses_version). For them two spellings of one number, 4.6 and
+    4.06, are the same version: pinning the second spelling would publish a
+    STEPSS release for an engine that did not move.
     """
     old_key = pins.version_key(old_version)
     new_key = pins.version_key(new_version)
@@ -204,6 +214,19 @@ def _refusal(old_version, new_version):
             "is the most recently created one, so this looks like a backport "
             "rather than an upgrade" % (new_version, old_version)
         )
+    if name in RAMSES_NUMBERED:
+        if not pins.is_ramses_version(new_version):
+            return (
+                "upstream %s is not a RAMSES release number - the tag must be "
+                "vMAJOR.MINOR, two whole numbers without zero padding, such as "
+                "v4.7 or v4.10" % new_version
+            )
+        if new_key == old_key:
+            return (
+                "upstream %s is the same version as the pinned %s in another "
+                "spelling, so there is nothing to upgrade to"
+                % (new_version, old_version)
+            )
     return None
 
 

@@ -110,7 +110,7 @@ STEPSS checks for a newer release when it starts and says so on the banner acros
 
 Nothing is published until the build, the toolchain check and the harnesses have all passed. The commit that re-pins the build is pushed immediately before the draft is created, and because a draft carries no tag (see [Native installers](#native-installers) for why the release is drafted rather than published outright), a run that fails leaves no tag and no release behind, and re-running it publishes under the same version number. Any failure opens an issue.
 
-Release numbers follow the pinned RAMSES version, with a counter for releases driven by the other components: `v3.55`, then `v3.55.1`, `v3.55.2`, and so on until RAMSES itself moves.
+Release numbers follow the pinned RAMSES version, with a counter for releases driven by the other components: `v3.55`, then `v3.55.1`, `v3.55.2`, and so on until RAMSES itself moves. A RAMSES tag is `vMAJOR.MINOR`, two whole numbers without zero padding, so `v4.10` follows `v4.9`. The run does not re-pin RAMSES or URAMSES to a tag of any other shape, nor to the pinned version in another spelling; it leaves the pin alone and reports the tag as skipped.
 
 Running the workflow by hand (Actions → Release → Run workflow) also picks up any new component releases first, then publishes regardless: that is how a change to the Java sources alone reaches a release.
 

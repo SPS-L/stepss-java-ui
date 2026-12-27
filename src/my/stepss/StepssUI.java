@@ -4160,8 +4160,7 @@ public class StepssUI extends javax.swing.JFrame {
             // a copy here would be a second place for it to be wrong.
             lastRunDir = new File(myTempDir.getAbsolutePath());
             lastRunManifest = new my.stepss.ssa.SsaArchive.Manifest(base,
-                    Double.isNaN(engineVersion) ? null : Double.valueOf(engineVersion),
-                    Double.valueOf(analysisTime), getVersion());
+                    engineVersion, Double.valueOf(analysisTime), getVersion());
             saveDynJac.setEnabled(true);
 
             showSsaResults(resultsDir, base);
@@ -7071,11 +7070,11 @@ public class StepssUI extends javax.swing.JFrame {
     // then, which is the cautious direction: it shows a note that a current
     // engine does not need rather than hiding one an old engine does.
     private boolean resultsCarryEveryMode = false;
-    // The engine's own banner version, NaN when it could not be read. Kept
+    // The engine's own banner version, null when it could not be read. Kept
     // beside the flag above because the archive records it: an archive opened
     // against a different engine build is otherwise silent about which one
     // produced the numbers in it.
-    private double engineVersion = Double.NaN;
+    private String engineVersion = null;
     private DefaultExecutor simulExecutor;
     private DefaultExecuteResultHandler simulExecutorResultHandler;
     /** How many power flows this session has run, for the diagram window titles. */
@@ -7417,7 +7416,7 @@ public class StepssUI extends javax.swing.JFrame {
      * since an adopted build can be older than the bundled payload.
      */
     private void applyEngineCapabilities() {
-        double version = my.stepss.ssa.EngineVersion.parseBanner(engineBanner());
+        String version = my.stepss.ssa.EngineVersion.parseBanner(engineBanner());
         engineVersion = version;
         resultsCarryEveryMode =
                 my.stepss.ssa.EngineVersion.writesReadableSsa(version);
@@ -7428,8 +7427,7 @@ public class StepssUI extends javax.swing.JFrame {
         // so except a line of Codegen console output that scrolls away.
         boolean custom = ramsesExec != null && !ramsesExec.equals(toolchain.ramses());
         statusBar.setEngine((custom ? "Custom engine" : "RAMSES")
-                + (version > 0
-                ? " " + String.format(java.util.Locale.ROOT, "%.2f", version) : ""));
+                + (version != null ? " " + version : ""));
 
         // Nothing on this tab is a threshold. EIG takes a basename and a
         // time, and every threshold a reader turns lives in the results
@@ -7447,12 +7445,11 @@ public class StepssUI extends javax.swing.JFrame {
             // is what distinguishes "the bundled engine is old" from "you
             // adopted an older build from the Codegen tab", which look
             // identical from the Analysis tab otherwise.
-            String seen = Double.isNaN(version)
+            String seen = version == null
                     ? "its version could not be read"
-                    : "it reports version " + String.format(java.util.Locale.ROOT, "%.2f", version);
+                    : "it reports version " + version;
             ssaEngineNote.setToolTipText("RAMSES "
-                    + String.format(java.util.Locale.ROOT, "%.2f",
-                            my.stepss.ssa.EngineVersion.READABLE_SSA_SINCE)
+                    + my.stepss.ssa.EngineVersion.READABLE_SSA_SINCE
                     + " and newer write participation factors and a mode shape"
                     + " for every mode, and leave the filtering to this window."
                     + " The engine in use does not: " + seen

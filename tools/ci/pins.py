@@ -4,6 +4,8 @@ Pure: no network, no subprocesses. Everything here is driven by the file's
 own contents, so the module is fully unit-testable.
 """
 
+import re
+
 COMPONENTS = ("ramses", "helios", "dyngraph", "codegen", "uramses")
 PLATFORMS = ("windows", "linux", "macos")
 
@@ -19,6 +21,10 @@ EXAMPLES = ("kundur", "nordic", "five-bus", "six-bus")
 
 VERSION_TOKEN = "@VERSION@"
 PAYLOAD_PREFIX = "payload/"
+
+# MAJOR.MINOR, each a whole number without zero padding: 4.9 is followed by
+# 4.10. [0-9] rather than \d, which also matches the digits of other scripts.
+_RAMSES_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
 
 def load(path):
@@ -64,6 +70,15 @@ def version_key(version):
         except ValueError:
             return None
     return tuple(key)
+
+
+def is_ramses_version(version):
+    """Whether a bare version has the shape of a new RAMSES release number.
+
+    Shape only, for a tag about to be pinned. Releases up to 4.06 are padded
+    and stay valid as pins, so this must not be asked of the pinned version.
+    """
+    return _RAMSES_VERSION.fullmatch(version) is not None
 
 
 def expand(pattern, version):

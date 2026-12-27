@@ -2,6 +2,7 @@ package my.stepss.ssa;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import my.stepss.Version;
 
 /**
  * What the engine actually in use can be asked to do, decided from the version
@@ -23,6 +24,11 @@ import java.util.regex.Pattern;
  * every engine accepts, so what this class gates is the reading and never the
  * writing.
  *
+ * <p>A version is text here and everywhere it is shown or stored, and is
+ * ordered by {@link Version}, part by part as whole numbers. It is not a
+ * decimal: 4.10 follows 4.9, and read as a decimal it would be 4.1, an older
+ * release.
+ *
  * <p>Deliberately pure: it parses text and compares numbers, and never runs
  * anything. Obtaining the banner needs a process and so lives in the UI, which
  * already launches the engine. That keeps this class loadable by
@@ -41,22 +47,17 @@ public final class EngineVersion {
      * small-signal output is unreadable, because {@code SsaModes} reads v2 and
      * refuses v1 rather than guessing at a column that moved.
      */
-    public static final double READABLE_SSA_SINCE = 3.79;
+    public static final String READABLE_SSA_SINCE = "3.79";
 
-    /**
-     * The banner prints the version with Fortran {@code f5.2} from a single
-     * precision constant, so the text carries two decimals and the parsed
-     * value can sit an ulp either side of the literal. Comparing with this
-     * slack keeps 3.79 from failing a {@code >= 3.79} test.
-     */
-    private static final double EPS = 1e-4;
+    /** The two parts of an engine version, {@code MAJOR.MINOR}. */
+    private static final String NUMBER = "[0-9]+\\.[0-9]+";
 
     /**
      * Matches the banner's own version line. The label carries a colon, which
      * is what keeps this off the "(Full Version)" suffix on the same line.
      */
     private static final Pattern VERSION_LINE =
-            Pattern.compile("Version:\\s*([0-9]+\\.[0-9]+)");
+            Pattern.compile("Version:\\s*(" + NUMBER + ")");
 
     /**
      * First RAMSES that analyses a case in whichever reference frame it is
@@ -71,7 +72,7 @@ public final class EngineVersion {
      * older engine is still handed {@code $OMEGA_REF SYN}; see
      * {@link SsaSettings}.
      */
-    public static final double EITHER_FRAME_SINCE = 3.88;
+    public static final String EITHER_FRAME_SINCE = "3.88";
 
     private EngineVersion() {
     }
@@ -80,21 +81,23 @@ public final class EngineVersion {
      * Pulls the version out of banner text.
      *
      * @param banner whatever the engine printed, may be null
-     * @return the version, or {@code Double.NaN} if the text carries none
+     * @return the version exactly as printed, or null if the text carries none
      */
-    public static double parseBanner(String banner) {
+    public static String parseBanner(String banner) {
         if (banner == null) {
-            return Double.NaN;
+            return null;
         }
         Matcher m = VERSION_LINE.matcher(banner);
-        if (!m.find()) {
-            return Double.NaN;
-        }
-        try {
-            return Double.parseDouble(m.group(1));
-        } catch (NumberFormatException ex) {
-            return Double.NaN;
-        }
+        return m.find() ? versionOrNull(m.group(1)) : null;
+    }
+
+    /**
+     * The text unchanged if it is an engine version, null if it is not. A
+     * version that passes here always has a {@link Version#key}.
+     */
+    static String versionOrNull(String text) {
+        return text != null && text.matches(NUMBER) && Version.key(text) != null
+                ? text : null;
     }
 
     /**
@@ -105,8 +108,8 @@ public final class EngineVersion {
      * where the other way round lets an old engine run the analysis and fail
      * only when its results will not open.
      */
-    public static boolean writesReadableSsa(double version) {
-        return !Double.isNaN(version) && version >= READABLE_SSA_SINCE - EPS;
+    public static boolean writesReadableSsa(String version) {
+        return isAtLeast(version, READABLE_SSA_SINCE);
     }
 
     /**
@@ -116,7 +119,13 @@ public final class EngineVersion {
      * nothing: the run is then given {@code $OMEGA_REF SYN}, and every engine
      * that performs the analysis at all accepts that frame.
      */
-    public static boolean analysesEitherFrame(double version) {
-        return !Double.isNaN(version) && version >= EITHER_FRAME_SINCE - EPS;
+    public static boolean analysesEitherFrame(String version) {
+        return isAtLeast(version, EITHER_FRAME_SINCE);
+    }
+
+    /** False when {@code version} is null or not a version. */
+    private static boolean isAtLeast(String version, String since) {
+        int[] key = Version.key(version);
+        return key != null && Version.compare(key, Version.key(since)) >= 0;
     }
 }

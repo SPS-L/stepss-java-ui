@@ -11,8 +11,11 @@ package my.stepss;
  * one, two, or three segments and cannot be parsed as a double: that throws
  * NumberFormatException, and on the copy of the version bundled in the jar it
  * would throw during construction of the main window.
+ *
+ * <p>Engine versions are ordered here too, see
+ * {@link my.stepss.ssa.EngineVersion}.
  */
-final class Version {
+public final class Version {
 
     private Version() {
     }
@@ -30,7 +33,7 @@ final class Version {
      *                leading "v"
      * @return the segments in order, or null if any segment is not an integer
      */
-    static int[] key(String version) {
+    public static int[] key(String version) {
         if (version == null) {
             return null;
         }
@@ -116,7 +119,7 @@ final class Version {
      * @param b right-hand key, never null
      * @return negative if a &lt; b, zero if equal, positive if a &gt; b
      */
-    static int compare(int[] a, int[] b) {
+    public static int compare(int[] a, int[] b) {
         int common = Math.min(a.length, b.length);
         for (int i = 0; i < common; i++) {
             if (a[i] != b[i]) {

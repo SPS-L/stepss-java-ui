@@ -108,15 +108,17 @@ class FakeUpstream(object):
         return "new-%s-manifest" % example
 
 
-RAMSES_PATTERNS = {
-    "windows": "ramses-windows-x86_64-v%s.zip",
-    "linux": "ramses-linux-x86_64-v%s.tar.gz",
-    "macos": "ramses-macos-arm64-v%s.tar.gz",
+ASSET_PATTERNS = {
+    "windows": "%s-windows-x86_64-v%s.zip",
+    "linux": "%s-linux-x86_64-v%s.tar.gz",
+    "macos": "%s-macos-arm64-v%s.tar.gz",
 }
 
 
-def ramses_assets(version):
-    return [RAMSES_PATTERNS[platform] % version for platform in pins.PLATFORMS]
+def assets_of(component, version):
+    return [
+        ASSET_PATTERNS[platform] % (component, version) for platform in pins.PLATFORMS
+    ]
 
 
 DYNGRAPH_1_2_0 = [
@@ -154,7 +156,7 @@ class BumpTestCase(unittest.TestCase):
         return FakeUpstream(
             {
                 "SPS-L/stepss-ramses": release(
-                    ramses_tag, ramses_assets(pins.version_of(ramses_tag))
+                    ramses_tag, assets_of("ramses", pins.version_of(ramses_tag))
                 ),
                 "SPS-L/stepss-dyngraph": release(
                     dyngraph_tag,
@@ -167,18 +169,23 @@ class BumpTestCase(unittest.TestCase):
             }
         )
 
-    def repin_ramses(self, version):
-        """Move the fixture's RAMSES pin, assets and payload names to `version`."""
-        updates = {"ramses.version": version, "ramses.tag": "v" + version}
-        for platform in pins.PLATFORMS:
-            updates["ramses.%s.asset" % platform] = RAMSES_PATTERNS[platform] % version
+    def repin(self, component, version):
+        """Move a component's pin, assets and payload names to `version`."""
+        props = pins.load(self.properties)
+        updates = {
+            "%s.version" % component: version,
+            "%s.tag" % component: "v" + version,
+        }
+        renames = {}
+        for platform, name in pins.asset_names(props, component, version).items():
+            key = "%s.%s.asset" % (component, platform)
+            updates[key] = name
+            renames[props[key]] = name
+        if component == "uramses":
+            old = props["uramses.version"]
+            renames["uramses-kit-v%s.zip" % old] = "uramses-kit-v%s.zip" % version
         pins.set_values(self.properties, updates)
-        text = open(self.toolchain).read()
-        for platform in pins.PLATFORMS:
-            text = text.replace(
-                RAMSES_PATTERNS[platform] % "3.55", RAMSES_PATTERNS[platform] % version
-            )
-        open(self.toolchain, "w").write(text)
+        pins.rewrite_toolchain(self.toolchain, renames)
 
 
 class NoChangeTest(BumpTestCase):
@@ -299,20 +306,25 @@ class DowngradeTest(BumpTestCase):
         self.assertEqual("1.2.0", pins.load(self.properties)["dyngraph.version"])
 
     def test_an_added_segment_is_an_upgrade(self):
-        # 3.55 < 3.55.1: equal common prefix, so the longer version wins.
-        summary = bump.run(self.root, up=self.upstream_with(ramses_tag="v3.55.1"))
-        self.assertEqual(["ramses"], [e["component"] for e in summary["changed"]])
+        # 1.2 < 1.2.1: equal common prefix, so the longer version wins.
+        self.repin("dyngraph", "1.2")
+        summary = bump.run(
+            self.root, up=self.upstream_with("v1.2.1", assets_of("dyngraph", "1.2.1"))
+        )
+        self.assertEqual(["dyngraph"], [e["component"] for e in summary["changed"]])
         self.assertEqual([], summary["skipped"])
-        self.assertEqual("3.55.1", pins.load(self.properties)["ramses.version"])
+        self.assertEqual("1.2.1", pins.load(self.properties)["dyngraph.version"])
 
     def test_a_dropped_segment_is_a_downgrade(self):
-        # ...and the same comparison the other way round: pinned at 3.55.1,
-        # upstream answering v3.55 is a backport, not a new release.
-        self.repin_ramses("3.55.1")
-        summary = bump.run(self.root, up=self.upstream_with(ramses_tag="v3.55"))
+        # ...and the same comparison the other way round: pinned at 1.2.1,
+        # upstream answering v1.2 is a backport, not a new release.
+        self.repin("dyngraph", "1.2.1")
+        summary = bump.run(
+            self.root, up=self.upstream_with("v1.2", assets_of("dyngraph", "1.2"))
+        )
         self.assertEqual([], summary["changed"])
-        self.assertEqual("ramses", summary["skipped"][0]["component"])
-        self.assertEqual("3.55.1", pins.load(self.properties)["ramses.version"])
+        self.assertEqual("dyngraph", summary["skipped"][0]["component"])
+        self.assertEqual("1.2.1", pins.load(self.properties)["dyngraph.version"])
 
     def test_an_unparseable_upstream_version_is_skipped(self):
         summary = bump.run(self.root, up=self.upstream_with("v1.2.0-rc1", []))
@@ -347,6 +359,88 @@ class DowngradeTest(BumpTestCase):
         props = pins.load(self.properties)
         self.assertEqual("3.60", props["uramses.version"])
         self.assertEqual("1.1.0", props["dyngraph.version"])
+
+
+class RamsesNumberTest(BumpTestCase):
+    """RAMSES and URAMSES tags are vMAJOR.MINOR without zero padding.
+
+    The pin itself may be a padded number (4.06): only a tag that differs from
+    the pin is checked. Every release here carries the assets its tag implies,
+    so a refusal comes from the number and from nothing else.
+    """
+
+    def setUp(self):
+        super(RamsesNumberTest, self).setUp()
+        self.pin_both("4.06")
+
+    def pin_both(self, version):
+        for component in bump.RAMSES_NUMBERED:
+            self.repin(component, version)
+
+    def bump_to(self, ramses="v4.06", uramses="v4.06", **others):
+        return bump.run(
+            self.root,
+            up=self.upstream_with(ramses_tag=ramses, uramses=uramses, **others),
+        )
+
+    def assert_refused(self, component, tag, reason):
+        original_properties = open(self.properties).read()
+        original_toolchain = open(self.toolchain).read()
+        summary = self.bump_to(**{component: tag})
+        self.assertEqual([], summary["changed"])
+        self.assertEqual([component], [e["component"] for e in summary["skipped"]])
+        self.assertEqual(
+            pins.version_of(tag), summary["skipped"][0]["upstream_version"]
+        )
+        self.assertIn(reason, summary["skipped"][0]["reason"])
+        self.assertEqual(original_properties, open(self.properties).read())
+        self.assertEqual(original_toolchain, open(self.toolchain).read())
+
+    def test_an_unpadded_newer_number_is_bumped(self):
+        for version in ("4.7", "4.10", "5.0"):
+            with self.subTest(version=version):
+                self.pin_both("4.06")
+                tag = "v" + version
+                summary = self.bump_to(ramses=tag, uramses=tag)
+                self.assertEqual(
+                    ["ramses", "uramses"], [e["component"] for e in summary["changed"]]
+                )
+                self.assertEqual([], summary["skipped"])
+                props = pins.load(self.properties)
+                self.assertEqual(version, props["ramses.version"])
+                self.assertEqual(tag, props["ramses.tag"])
+                self.assertEqual(version, props["uramses.version"])
+
+    def test_a_number_of_another_shape_is_refused(self):
+        for component in bump.RAMSES_NUMBERED:
+            for tag in ("v4.07", "v4.7.1", "v5.00", "v04.7", "v5"):
+                with self.subTest(component=component, tag=tag):
+                    self.assert_refused(component, tag, "vMAJOR.MINOR")
+
+    def test_the_pinned_number_in_another_spelling_is_refused(self):
+        for component in bump.RAMSES_NUMBERED:
+            with self.subTest(component=component):
+                self.assert_refused(component, "v4.6", "same version")
+
+    def test_the_parts_are_ordered_as_whole_numbers(self):
+        for component in bump.RAMSES_NUMBERED:
+            with self.subTest(component=component):
+                self.assert_refused(component, "v4.1", "sorts below")
+
+    def test_nine_is_older_than_ten(self):
+        self.pin_both("4.10")
+        summary = self.bump_to(ramses="v4.9", uramses="v4.10")
+        self.assertEqual([], summary["changed"])
+        self.assertIn("sorts below", summary["skipped"][0]["reason"])
+        self.assertEqual("4.10", pins.load(self.properties)["ramses.version"])
+
+    def test_an_unchanged_padded_pin_does_not_block_another_component(self):
+        summary = self.bump_to(dyngraph_tag="v1.2.0", dyngraph_assets=DYNGRAPH_1_2_0)
+        self.assertEqual(["dyngraph"], [e["component"] for e in summary["changed"]])
+        self.assertEqual([], summary["skipped"])
+        props = pins.load(self.properties)
+        self.assertEqual("4.06", props["ramses.version"])
+        self.assertEqual("4.06", props["uramses.version"])
 
 
 class MultipleChangesTest(BumpTestCase):

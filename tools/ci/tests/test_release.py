@@ -40,6 +40,17 @@ class NextVersionTest(unittest.TestCase):
     def test_accepts_a_v_prefixed_ramses_version(self):
         self.assertEqual("v3.55", release.next_version("v3.55", []))
 
+    def test_an_unpadded_version_starts_and_continues_its_own_sequence(self):
+        tags = ["v4.06", "v4.06.1"]
+        self.assertEqual("v4.7", release.next_version("4.7", tags))
+        self.assertEqual("v4.7.1", release.next_version("4.7", tags + ["v4.7"]))
+
+    def test_ten_does_not_continue_the_sequence_of_one(self):
+        self.assertEqual("v4.10", release.next_version("4.10", ["v4.1", "v4.1.3"]))
+
+    def test_a_padded_version_keeps_its_spelling(self):
+        self.assertEqual("v4.06.1", release.next_version("4.06", ["v4.06"]))
+
 
 class NextVersionMainTest(unittest.TestCase):
     def test_rejects_unrecognised_arguments(self):
