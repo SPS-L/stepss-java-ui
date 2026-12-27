@@ -21,9 +21,13 @@ name: Release
 # shell variable, because `${{ }}` is a textual substitution performed before
 # bash sees the line: a component release tagged `v1.0";id;"` would otherwise
 # close the quote and run arbitrary commands in a job holding STEPSS_TOKEN.
-# Nothing validates upstream tag names - pins.version_of only strips a leading
-# "v" - so this is the only thing standing between an upstream repo and this
-# job's credentials. Keep it that way when adding steps.
+# Keep it that way when adding steps: the tag check in tools/ci/bump.py does not
+# replace it. The bump leaves a component at its pin when its latest tag, less a
+# leading "v", does not parse as dot-separated integers or sorts below the pin,
+# and holds RAMSES and URAMSES to vMAJOR.MINOR. That covers the bump step only:
+# the tag in a dispatch payload reaches the URAMSES wait step unchecked, and
+# release titles and bodies, and a pin edited by hand in versions.properties,
+# are never checked.
 on:
   repository_dispatch:
     types: [ramses-release, helios-release, dyngraph-release, codegen-release]
@@ -475,11 +479,11 @@ jobs:
       # the release publishes, the .deb attaches, the archive serves it, and
       # every existing installation quietly stops moving. tools/ci/release.py
       # derives the version from ramses.version plus a counter, so the ordering
-      # holds only while the upstream version string stays dotted digits -
-      # pins.version_of strips a leading "v" and validates nothing else. dpkg's
-      # own comparison is the authority, because it is the program that will
-      # make this decision on every user's machine. First in the leg so a bad
-      # ordering costs no build.
+      # holds only while that string stays dotted digits. The bump holds a new
+      # RAMSES tag to vMAJOR.MINOR, but a ramses.version edited by hand is not
+      # checked. dpkg's own comparison is the authority, because it is the
+      # program that will make this decision on every user's machine. First in
+      # the leg so a bad ordering costs no build.
       - name: Check the version sorts above the last release
         if: matrix.type == 'deb'
         env:

@@ -46,22 +46,18 @@ import my.stepss.Version;
 public final class SsaArchive {
 
     /**
-     * Written by ssa.f90 under the run's basename. {@code _pf} and {@code _ms}
-     * are optional for the reason {@link SsaResults} gives: a v1 engine wrote
-     * them only when at least one mode passed {@code real_limit}, so a run
-     * that filtered everything left neither. Only the modes file is required,
-     * and {@link #save} refuses without it.
+     * Written by ssa.f90 under the run's basename, all three for every
+     * successful analysis. Only the modes file is required, and {@link #save}
+     * refuses without it.
      */
     public static final String[] RESULT_SUFFIXES = {
         "_modes.dat", "_pf.dat", "_ms.dat",
     };
 
     /**
-     * The members whose absence is a result rather than a fault. A v1 engine
-     * wrote these two only when at least one mode passed {@code real_limit},
-     * so a run that filtered everything left neither, and an archive of one
-     * without them is complete. A v2 engine writes both for every run, so
-     * their absence there means an incomplete copy instead; that is still not
+     * The results files a run can be opened without: {@link SsaResults} treats
+     * a missing one as empty. The engine writes both for every successful
+     * analysis, so a missing one means an incomplete run folder, which is not
      * a reason to refuse an archive of what does exist.
      */
     public static final String[] OPTIONAL_SUFFIXES = {"_pf.dat", "_ms.dat"};
@@ -369,13 +365,11 @@ public final class SsaArchive {
     }
 
     /**
-     * Whether a member the run did not write is one it was never obliged to.
+     * Whether a member is one of {@link #OPTIONAL_SUFFIXES}.
      *
-     * <p>What this is for: the four Jacobian files are written together by one
-     * {@code JAC} record, so a missing one is a fault worth interrupting over,
-     * while {@code _pf} and {@code _ms} are absent from every run that
-     * filtered all its modes. Reporting the two the same way would put a
-     * warning dialog in front of an entirely ordinary result.
+     * <p>The save handler uses this to choose how to report a missing file: a
+     * warning on the banner for these two, a dialog for a Jacobian file, since
+     * the dynamic Jacobian is what the button is named after.
      */
     public static boolean isOptional(String memberName) {
         for (String suffix : OPTIONAL_SUFFIXES) {
@@ -597,6 +591,30 @@ public final class SsaArchive {
             said.append('.');
         }
         return said.toString();
+    }
+
+    /**
+     * What to say once an archive is saved.
+     *
+     * <p>States which files are missing and from where, but no cause: a
+     * half-finished write and a later deletion leave the same folder.
+     *
+     * @param manifest what the archive records
+     * @param target the archive written
+     * @param dir the run's folder
+     * @param absent what {@link #save} returned
+     * @return the message, broken into lines for a dialog when anything is
+     *         missing; the banner joins them into one sentence
+     */
+    public static String describeSaved(Manifest manifest, File target,
+            File dir, List<String> absent) {
+        String saved = "Saved the run \"" + manifest.basename() + "\" to " + target;
+        if (absent.isEmpty()) {
+            return saved + ", Jacobian and results together.";
+        }
+        return saved + ".\n\nMissing from " + dir
+                + ",\nand so not in the archive:\n    "
+                + String.join(",\n    ", absent) + ".";
     }
 
     /**

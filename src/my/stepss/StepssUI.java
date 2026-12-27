@@ -4250,34 +4250,17 @@ public class StepssUI extends javax.swing.JFrame {
                     "Save dynamic Jacobian", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        // An absent _pf or _ms is a result, not a fault: the engine writes
-        // neither when no mode passed real_limit, so a run that filtered
-        // everything is complete without them. A missing Jacobian file is a
-        // different matter, since one JAC record writes all four. Reporting
-        // both the same way would put a warning dialog in front of an entirely
-        // ordinary analysis, which is how a warning stops being read.
-        StringBuilder faults = new StringBuilder();
-        StringBuilder expected = new StringBuilder();
-        for (String name : absent) {
-            if (my.stepss.ssa.SsaArchive.isOptional(name)) {
-                expected.append(expected.length() == 0 ? "" : " and ").append(name);
-            } else {
-                faults.append("\n    ").append(name);
-            }
-        }
-        if (faults.length() > 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Saved the run \"" + lastRunManifest.basename() + "\" to\n"
-                    + target + "\n\nThese were not in " + lastRunDir
-                    + ", so they are not in the archive:" + faults,
-                    "Save dynamic Jacobian", JOptionPane.WARNING_MESSAGE);
-        } else if (expected.length() > 0) {
-            banner.confirm("Saved the run \"" + lastRunManifest.basename()
-                    + "\" to " + target + ". No mode passed real_limit, so the"
-                    + " engine wrote no " + expected + " to archive.");
+        String said = my.stepss.ssa.SsaArchive.describeSaved(lastRunManifest,
+                target, lastRunDir, absent);
+        if (absent.isEmpty()) {
+            banner.confirm(said);
+        } else if (absent.stream().allMatch(my.stepss.ssa.SsaArchive::isOptional)) {
+            banner.warn(said);
         } else {
-            banner.confirm("Saved the run \"" + lastRunManifest.basename()
-                    + "\" to " + target + ", Jacobian and results together.");
+            // A missing Jacobian file interrupts, because the Jacobian is what
+            // this button is named after.
+            JOptionPane.showMessageDialog(this, said,
+                    "Save dynamic Jacobian", JOptionPane.WARNING_MESSAGE);
         }
     }//GEN-LAST:event_saveDynJacActionPerformed
 

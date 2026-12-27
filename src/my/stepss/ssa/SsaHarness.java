@@ -333,6 +333,7 @@ public final class SsaHarness {
         checkArchiveRoundTrip(SsaArchive.Format.ZIP);
         checkArchiveRoundTrip(SsaArchive.Format.TAR_GZ);
         checkArchiveReportsMissingMembers();
+        checkSavingNamesWhatIsMissing();
         checkArchiveRefusesToSaveWithoutModes();
         checkArchiveRefusesAForeignFile();
         checkArchiveRefusesAnArchiveOfSomethingElse();
@@ -1708,9 +1709,9 @@ public final class SsaHarness {
     }
 
     /**
-     * A Jacobian file the engine never wrote must be named, not silently
-     * dropped: the archive is still worth having, and the recipient has to
-     * know what is not in it.
+     * A file missing from the run folder must be named, not silently dropped:
+     * the archive is still worth having, and the recipient has to know what is
+     * not in it.
      */
     private static void checkArchiveReportsMissingMembers() {
         java.io.File root = null;
@@ -1726,20 +1727,49 @@ public final class SsaHarness {
             // four, so losing one means something went wrong.
             expect("a missing Jacobian file is not written off as optional",
                     false, SsaArchive.isOptional("run_struc.dat"));
-            // These two are absent from every run that filtered all its modes,
-            // and treating that as a fault would put a warning dialog in front
-            // of an ordinary result.
+            // The results window opens without these two and shows them empty.
             for (String suffix : SsaArchive.OPTIONAL_SUFFIXES) {
-                expect("an absent " + suffix + " is a result, not a fault",
+                expect("the results open without " + suffix,
                         true, SsaArchive.isOptional("run" + suffix));
             }
             expect("the modes file is never optional", false,
                     SsaArchive.isOptional("run_modes.dat"));
+            java.nio.file.Files.delete(new java.io.File(dir, "run_pf.dat").toPath());
+            expect("a missing results file is reported as well",
+                    "[run_pf.dat, run_struc.dat]",
+                    String.valueOf(SsaArchive.save(
+                            new java.io.File(root, "partial.zip"),
+                            SsaArchive.Format.ZIP, dir, fixtureManifest())));
         } catch (java.io.IOException ex) {
             fail("missing member report: threw " + ex);
         } finally {
             SsaArchive.deleteRecursively(root);
         }
+    }
+
+    /**
+     * The archive is written either way, so the message says so first, then
+     * names the files and the folder they are missing from. It gives no
+     * reason: the folder does not show why a file is not there.
+     */
+    private static void checkSavingNamesWhatIsMissing() {
+        java.io.File target = new java.io.File("out", "run.zip");
+        java.io.File dir = new java.io.File("run-dir");
+        String saved = "Saved the run \"run\" to " + target;
+        String missing = saved + ".\n\nMissing from " + dir
+                + ",\nand so not in the archive:\n    ";
+        expect("a complete run is saved with its Jacobian and results",
+                saved + ", Jacobian and results together.",
+                SsaArchive.describeSaved(fixtureManifest(), target, dir,
+                        java.util.Collections.<String>emptyList()));
+        expect("one missing results file is named with its folder",
+                missing + "run_pf.dat.",
+                SsaArchive.describeSaved(fixtureManifest(), target, dir,
+                        java.util.Arrays.asList("run_pf.dat")));
+        expect("missing results and Jacobian files are named together",
+                missing + "run_ms.dat,\n    run_eqs.dat.",
+                SsaArchive.describeSaved(fixtureManifest(), target, dir,
+                        java.util.Arrays.asList("run_ms.dat", "run_eqs.dat")));
     }
 
     /**
@@ -1888,7 +1918,7 @@ public final class SsaHarness {
 
     /**
      * The one thing a loaded archive knows that the results window does not.
-     * Its header reads t, real_limit and pf_threshold out of the modes file,
+     * Its header reads t, pf_floor and gap_tol out of the modes file,
      * but no file in the run says which engine wrote it, so an archive from
      * another build looks exactly like one from this one.
      */

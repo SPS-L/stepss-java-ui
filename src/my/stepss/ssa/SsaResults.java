@@ -14,12 +14,9 @@ import java.util.List;
  * basename, plus where they came from.
  *
  * <p>_pf.dat and _ms.dat are optional, and are treated as empty when absent
- * rather than failing the load. A v1 engine wrote them only when at least one
- * mode passed real_limit, so a run that filtered everything legitimately left
- * _modes.dat alone on disk; a v2 engine writes both for every run, so their
- * absence there means an incomplete copy instead. {@link SsaModes#formatVersion}
- * is what tells the two apart, and neither is a reason to refuse the run that
- * is present.
+ * rather than failing the load. The engine writes both for every successful
+ * analysis, so a missing one means an incomplete run folder, which is not a
+ * reason to refuse the results that are present.
  */
 public final class SsaResults {
 
