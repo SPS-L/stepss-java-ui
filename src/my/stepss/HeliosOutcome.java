@@ -42,17 +42,20 @@ public final class HeliosOutcome {
 
     /**
      * Matches the message Helios writes when a data file will not load, for
-     * example {@code helios: PFCcmd.txt:1: cannot open data file '/x/dyn_A.dat'}.
+     * example {@code helios: PFCcmd.txt:1: cannot open data file
+     * '/x/lf1solv.dat': LTC-V '2-3' expected 7 fields, got 9}. Group 1 is the
+     * path and group 2 the reason.
      *
-     * <p>Worth singling out because the message is not true as written: Helios
-     * reports a record it cannot parse exactly as it reports a file it cannot
-     * find, so the usual cause is a data file that is present and readable and
-     * carries something the power-flow reader does not accept. Left to the
-     * generic exit-1 wording, the user is told to look for a missing file that
-     * is sitting right there.
+     * <p>The text before the reason is not true as written: Helios uses it for
+     * a record it refuses as well as for a file it cannot find. The reason is
+     * what tells the two apart. Helios 1.7.2 and earlier give none, so group 2
+     * is optional.
      */
     private static final Pattern UNREADABLE_DATA
-            = Pattern.compile("cannot open data file '([^']*)'");
+            = Pattern.compile("cannot open data file '([^']*)'(?:: ([^\\r\\n]+))?");
+
+    /** How the reason starts when the file itself could not be opened. */
+    private static final String NOT_OPENED = "cannot open file: ";
 
     private final Severity severity;
     private final String headline;
@@ -105,6 +108,15 @@ public final class HeliosOutcome {
                 Matcher data = UNREADABLE_DATA.matcher(stderrText == null ? "" : stderrText);
                 if (data.find()) {
                     String name = fileName(data.group(1));
+                    String cause = data.group(2);
+                    if (cause != null) {
+                        return new HeliosOutcome(Severity.ERROR,
+                                "Helios could not read " + name + ".",
+                                cause.startsWith(NOT_OPENED)
+                                ? "The file could not be opened. Check that it is"
+                                + " still at " + data.group(1) + "."
+                                : "It refused a record in the file: " + cause.trim());
+                    }
                     return new HeliosOutcome(Severity.ERROR,
                             "Helios could not read " + name + ".",
                             "It says it cannot open the file, which is also what it"

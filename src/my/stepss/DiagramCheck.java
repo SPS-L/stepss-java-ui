@@ -31,6 +31,8 @@ public final class DiagramCheck {
         checkInputErrorIsAnError();
         checkUndocumentedStatusIsAnError();
         checkUnreadableDataFileIsNamed();
+        checkTheReasonHeliosGivesIsShown();
+        checkAMissingDataFileIsReportedAsMissing();
         checkWindowsPathShortensToItsName();
         checkAPlainInputErrorKeepsItsWording();
         checkMissingStatusLineLeavesTheHeadlineAlone();
@@ -106,6 +108,35 @@ public final class DiagramCheck {
                 outcome.detail().contains("there on disk"));
         check("and points at the load-flow file",
                 outcome.detail().contains("load-flow file"));
+    }
+
+    /**
+     * Helios from the release that appends its reason to the message. The
+     * record is the 5-bus case's LTC-V with two fields too many.
+     */
+    private static void checkTheReasonHeliosGivesIsShown() {
+        HeliosOutcome outcome = HeliosOutcome.of(1,
+                "helios: PFCcmd.txt:1: cannot open data file 'C:\\cases\\lf1solv.dat':"
+                + " LTC-V '2-3' expected 7 fields, got 9\r\nhelios: other\r\n");
+        check("a refused record still names the file",
+                outcome.headline().contains("lf1solv.dat"));
+        check("and the detail gives the reason",
+                outcome.detail().contains("LTC-V '2-3' expected 7 fields, got 9"));
+        check("and stops at the end of that line",
+                !outcome.detail().contains("other")
+                && !outcome.detail().contains("\r"));
+        check("and does not say the file cannot be opened",
+                !outcome.detail().contains("cannot open"));
+    }
+
+    private static void checkAMissingDataFileIsReportedAsMissing() {
+        HeliosOutcome outcome = HeliosOutcome.of(1,
+                "helios: PFCcmd.txt:1: cannot open data file '/c/lf1.dat':"
+                + " cannot open file: /c/lf1.dat\n");
+        check("a missing data file is not described as a refused record",
+                !outcome.detail().contains("record"));
+        check("and the detail gives the path to look at",
+                outcome.detail().contains("/c/lf1.dat"));
     }
 
     private static void checkWindowsPathShortensToItsName() {
