@@ -24,10 +24,8 @@ import my.stepss.platform.PlatformLauncher;
  * {@link DocsCheck} can walk it and ask the site whether each address still
  * resolves. Scattered through {@code StepssUI}, neither would be true.
  *
- * <p>{@code RELEASES_URL} in {@link StepssUI} deliberately stays where it is.
- * It is a GitHub address rather than a documentation one, it is read by the
- * update check as well as opened by a menu item, and it is not part of this
- * contract.
+ * <p>{@code RELEASES_LATEST_URL} in {@link StepssUI} is not here, because it is
+ * a GitHub address that only the update check reads.
  */
 public final class Docs {
 
@@ -83,6 +81,9 @@ public final class Docs {
     /** The update commands for each platform's package manager. */
     public static final Page UPDATING =
             page("getting-started/updating/", "Updating STEPSS");
+    /** What changed in each version. */
+    public static final Page CHANGELOG =
+            page("resources/changelog/", "Changelog");
 
     /** The tour of the six tabs, one section each. */
     public static final Page TAB_SYSTEM_DATA =
@@ -142,8 +143,8 @@ public final class Docs {
     // first: it answers "where am I", and the references answer "what do I put
     // in it", which is the order someone lost enough to press ? wants them in.
 
-    /** Opened by the update notice and the update dialog, not by a ? button. */
-    public static final Page[] UPDATE_NOTICE = {UPDATING};
+    /** Opened by the Help menu and the update notice, not by a ? button. */
+    public static final Page[] HELP_MENU = {UPDATING, CHANGELOG};
 
     public static final Page[] SYSTEM_DATA_FILES = {
         TAB_SYSTEM_DATA, FILE_FORMATS, NETWORK, DYNAMIC_MODELS, SOLVER_SETTINGS};

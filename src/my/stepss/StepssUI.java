@@ -3636,13 +3636,7 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_loadExtSimButtonActionPerformed
 
     private void showChangeLogButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showChangeLogButtonActionPerformed
-        // The releases page rather than stepss.sps-lab.org/changelog.txt: that
-        // file is the RAMSES changelog (it mirrors SPS-L/stepss-ramses) and
-        // describes the bundled engine, not this application. The release
-        // notes composed by tools/ci/release.py are this repo's changelog, and
-        // they embed each bumped component's upstream notes, so the RAMSES
-        // history is reachable from here too.
-        PlatformLauncher.openUrl(RELEASES_URL);
+        PlatformLauncher.openUrl(Docs.CHANGELOG.url());
     }//GEN-LAST:event_showChangeLogButtonActionPerformed
 
     /**
@@ -3717,9 +3711,7 @@ public class StepssUI extends javax.swing.JFrame {
         try {
             // Not stepss.sps-lab.org/version.txt, which carries the RAMSES
             // version and so answers a question about the bundled engine
-            // rather than about this application. The releases page is the
-            // same source Help->Changelog opens, so the version offered here
-            // and the notes describing it cannot disagree.
+            // rather than about this application.
             //
             // The request itself lives in UpdateCheck, which the startup check
             // uses too, so the two cannot drift apart over what they ask for or
@@ -7021,10 +7013,9 @@ public class StepssUI extends javax.swing.JFrame {
     // True from the start of a CODEGEN run until its process has ended.
     private boolean codegenInProgress = false;
     private String this_version = "0.0";
-    // This repository's releases: the changelog Help->Changelog opens, and the
-    // versions the update check compares against, are the same pages.
-    private static final String RELEASES_URL = "https://github.com/SPS-L/stepss-java-ui/releases";
-    private static final String RELEASES_LATEST_URL = RELEASES_URL + "/latest";
+    /** Redirects to the newest release, which the update check compares against. */
+    private static final String RELEASES_LATEST_URL =
+            "https://github.com/SPS-L/stepss-java-ui/releases/latest";
     /** The button that opens {@link Docs#UPDATING}. */
     private static final String HOW_TO_UPDATE = "How to update";
     private boolean ssa = false;

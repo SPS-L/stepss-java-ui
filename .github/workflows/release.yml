@@ -950,6 +950,19 @@ jobs:
             -f "client_payload[tag]=$VERSION"
           echo "homebrew-stepss asked to update its cask for $VERSION."
 
+      # The site copies these release notes to its changelog, which is the page
+      # Help > Changelog opens.
+      - name: Tell the documentation site there are new release notes
+        env:
+          GH_TOKEN: ${{ secrets.STEPSS_TOKEN }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh api repos/SPS-L/stepss-docs/dispatches \
+            -f event_type=stepss-release \
+            -f "client_payload[tag]=$VERSION"
+          echo "stepss-docs asked to add $VERSION to the changelog."
+
       # A draft that never got published is invisible but not free: it holds
       # the version number's assets and shows up in the repository's release
       # list for maintainers. Discarding it makes a failed run leave nothing
