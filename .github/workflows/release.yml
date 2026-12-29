@@ -2,7 +2,8 @@ name: Release
 
 # Re-pins the build when a component publishes a release, verifies the jar, and
 # publishes a STEPSS release carrying the upstream notes. A manual run always
-# publishes, which is how a GUI-only change reaches a release - a dispatch
+# publishes, which is how a change to the GUI or to the Python package alone
+# reaches a release, the two sharing one version - a dispatch
 # alone never would, since only component bumps drive it.
 #
 # Four of the five pinned components dispatch here on release: ramses, helios,
@@ -296,6 +297,8 @@ jobs:
       - name: Compose the release notes
         if: steps.bump.outputs.proceed == 'true'
         env:
+          # Reads the commits of stepss-python-ui, a public repository.
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
           PREVIOUS: ${{ steps.version.outputs.previous }}
         run: |
@@ -949,6 +952,20 @@ jobs:
             -f event_type=stepss-release \
             -f "client_payload[tag]=$VERSION"
           echo "homebrew-stepss asked to update its cask for $VERSION."
+
+      # The Python package is released under the version of this release, also
+      # when nothing in it changed. It reads its RAMSES and Helios tags from
+      # versions.properties at this tag.
+      - name: Tell the Python package to publish the same version
+        env:
+          GH_TOKEN: ${{ secrets.STEPSS_TOKEN }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh api repos/SPS-L/stepss-python-ui/dispatches \
+            -f event_type=stepss-release \
+            -f "client_payload[tag]=$VERSION"
+          echo "stepss-python-ui asked to release $VERSION."
 
       # The site copies these release notes to its changelog, which is the page
       # Help > Changelog opens.

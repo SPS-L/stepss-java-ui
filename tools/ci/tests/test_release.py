@@ -216,8 +216,35 @@ class ComposeNotesTest(unittest.TestCase):
         self.assertIn("Rebuilt for", body)
         self.assertIn("- Fix the About dialog", body)
 
+    def test_lists_the_changes_of_the_python_package(self):
+        body = release.compose_notes(
+            "v3.55.1", PROPS, [], "abc123", "v3.55", python=["Plot a mode"])
+        self.assertIn("## Changes in the Python package\n\n- Plot a mode\n", body)
+
+    def test_no_python_changes_means_no_python_heading(self):
+        self.assertNotIn("Python package", self.notes([]))
+
     def test_no_changes_means_no_heading(self):
         self.assertNotIn("## Changes in this release", self.notes([]))
+
+
+class PythonChangesTest(unittest.TestCase):
+    def test_no_previous_tag_means_no_history_to_report(self):
+        self.assertEqual([], release.python_changes(None))
+
+    def test_newest_first_without_the_release_commits(self):
+        with mock.patch("subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess(
+                [], 0, stdout=b"Plot a mode\nBundle ramses v4.7 and release v4.7\n"
+                              b"Read a case\n\nRelease v4.7.1\n")
+            self.assertEqual(["Read a case", "Plot a mode"],
+                             release.python_changes("v4.7"))
+
+    def test_a_failed_lookup_does_not_fail_the_release(self):
+        for error in (subprocess.CalledProcessError(1, "gh"), OSError("no gh")):
+            with mock.patch("subprocess.run", side_effect=error), \
+                    mock.patch("sys.stderr", new_callable=io.StringIO):
+                self.assertEqual([], release.python_changes("v4.7"))
 
 
 class RepositoryChangesTest(unittest.TestCase):

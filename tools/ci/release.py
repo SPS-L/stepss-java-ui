@@ -178,8 +178,39 @@ def repository_changes(previous_tag):
     return subjects
 
 
+PYTHON_REPO = "SPS-L/stepss-python-ui"
+PYTHON_RELEASE_COMMIT = re.compile(r"^(Release v\d|Bundle \w+ v\d)")
+
+
+def python_changes(previous_tag):
+    """The commits of the Python package since previous_tag, newest first.
+
+    The package is released after this one, under the same version, from the tip
+    of its default branch, so these are what that release will carry. Merge
+    commits and the release commits are left out.
+
+    Returns an empty list when GitHub cannot answer, for the same reason as
+    repository_changes.
+    """
+    if not previous_tag:
+        return []
+    try:
+        completed = subprocess.run(
+            ["gh", "api", "repos/%s/compare/%s...HEAD" % (PYTHON_REPO, previous_tag),
+             "--jq", ".commits[] | select(.parents | length < 2) "
+                     "| .commit.message | split(\"\\n\")[0]"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        sys.stderr.write("The changes of the Python package could not be read.\n")
+        return []
+    subjects = [line.strip() for line in
+                completed.stdout.decode("utf-8", "replace").splitlines()]
+    return [subject for subject in reversed(subjects)
+            if subject and not PYTHON_RELEASE_COMMIT.match(subject)]
+
+
 def compose_notes(version, props, changed, jar_sha256, previous_tag, changes=(),
-                  refreshed=()):
+                  refreshed=(), python=()):
     """The release body.
 
     Four of the five component repos are private, so a link to an upstream
@@ -191,7 +222,8 @@ def compose_notes(version, props, changed, jar_sha256, previous_tag, changes=(),
     `changes` is this repository's own commit subjects, as gathered by
     repository_changes. They are listed whether or not a component moved: a
     component-driven release can still carry work of its own, and before this
-    it went unmentioned.
+    it went unmentioned. `python` is the same for the Python package, from
+    python_changes.
 
     The bundle table's Published column is the upstream release date, which is
     known only for the components this run bumped - it arrives on the summary
@@ -223,6 +255,13 @@ def compose_notes(version, props, changed, jar_sha256, previous_tag, changes=(),
         lines.append("## Changes in this release")
         lines.append("")
         for subject in changes:
+            lines.append("- %s" % subject)
+        lines.append("")
+
+    if python:
+        lines.append("## Changes in the Python package")
+        lines.append("")
+        for subject in python:
             lines.append("- %s" % subject)
         lines.append("")
 
@@ -331,6 +370,7 @@ def notes_main(argv):
             previous,
             repository_changes(previous),
             summary.get("refreshed", ()),
+            python_changes(previous),
         )
     )
     return 0
