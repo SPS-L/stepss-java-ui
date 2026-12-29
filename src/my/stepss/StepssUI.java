@@ -333,7 +333,10 @@ public class StepssUI extends javax.swing.JFrame {
         java.awt.Container content = getContentPane();
         content.removeAll();
         content.setLayout(new BorderLayout());
-        content.add(banner, BorderLayout.NORTH);
+        JPanel banners = new JPanel(new BorderLayout());
+        banners.add(updateBanner, BorderLayout.NORTH);
+        banners.add(banner, BorderLayout.SOUTH);
+        content.add(banners, BorderLayout.NORTH);
         content.add(jPanel1, BorderLayout.CENTER);
         content.add(statusBar, BorderLayout.SOUTH);
     }
@@ -2470,7 +2473,7 @@ public class StepssUI extends javax.swing.JFrame {
             }
         });
 
-        displayCGfiles.setText("Display loaded files");
+        displayCGfiles.setText("Display generated files");
         displayCGfiles.setToolTipText("Lists the generated Fortran files.");
         displayCGfiles.setEnabled(false);
         displayCGfiles.setName("displayCGfiles"); // NOI18N
@@ -3643,28 +3646,25 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_showChangeLogButtonActionPerformed
 
     /**
-     * Reports an update-check result and offers to open the release it names.
+     * Reports an update-check result, with a button to the page that explains
+     * how to update.
      *
-     * <p>A dialog is where the user is when they want the page, so the link
-     * belongs in it rather than in a "look under Help" instruction. It is a
-     * button and not an HTML anchor because JOptionPane renders its message
-     * through a JLabel, which draws anchors as blue underlined text that
-     * cannot be clicked - an invitation the dialog cannot honour.
+     * <p>The page gives the package manager commands. The release page is not
+     * offered, because it leads users to download an installer by hand.
+     *
+     * <p>A button and not an HTML anchor, because JOptionPane renders its
+     * message through a JLabel, which draws anchors as blue underlined text
+     * that cannot be clicked.
      *
      * @param message     HTML message body
-     * @param releaseUrl  page to open, or null to offer no link at all
      * @param messageType a JOptionPane message type, for the icon
      */
-    private void showUpdateResult(String message, String releaseUrl, int messageType) {
-        if (releaseUrl == null) {
-            JOptionPane.showMessageDialog(this, message, "Update Manager", messageType);
-            return;
-        }
-        Object[] options = {"Open release page", "Close"};
+    private void offerUpdate(String message, int messageType) {
+        Object[] options = {HOW_TO_UPDATE, "Close"};
         int choice = JOptionPane.showOptionDialog(this, message, "Update Manager",
                 JOptionPane.DEFAULT_OPTION, messageType, null, options, options[0]);
         if (choice == 0) {
-            PlatformLauncher.openUrl(releaseUrl);
+            PlatformLauncher.openUrl(Docs.UPDATING.url());
         }
     }
 
@@ -3739,22 +3739,17 @@ public class StepssUI extends javax.swing.JFrame {
                 // how a stale install stays stale.
                 msg = "<html>Could not work out which version is the latest.<br />Installed: " + this_version
                         + "<br />Published: " + (current_version == null ? "not reported" : current_version)
-                        + "<br /><br />The releases page lists every published version.</html>";
-                // The index rather than `location`: whatever that header held,
-                // it did not name a release this code could read.
-                showUpdateResult(msg, RELEASES_URL, JOptionPane.WARNING_MESSAGE);
+                        + "</html>";
+                offerUpdate(msg, JOptionPane.WARNING_MESSAGE);
             } else if (Version.compare(published, running) > 0) {
                 msg = "<html>New version " + current_version + " is now available!<br />Current version: " + this_version
-                        + "<br /><br />The release page lists what has changed and carries the download.</html>";
+                        + "</html>";
                 versionLabel.setText("<html><b>Version:</b> " + this_version + " (latest version available: " + current_version + ")</html>");
-                // `location` is the redirect target, so it is the page for this
-                // exact release rather than for whatever is newest whenever the
-                // link is followed.
-                showUpdateResult(msg, location, JOptionPane.INFORMATION_MESSAGE);
+                offerUpdate(msg, JOptionPane.INFORMATION_MESSAGE);
             } else {
-                msg = "<html>You already have the newest version (" + this_version + ").<br /><br />"
-                        + "The release page lists what changed in it.</html>";
-                showUpdateResult(msg, location, JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                        "You already have the newest version (" + this_version + ").",
+                        "Update Manager", JOptionPane.INFORMATION_MESSAGE);
             }
         } catch (IOException ex) {
             // Logged and shown. Left silent, an unreachable network made the
@@ -3769,8 +3764,8 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_checkUpdateButtonActionPerformed
 
     /**
-     * Asks github.com whether there is a newer STEPSS, and says so on the
-     * banner if there is.
+     * Asks github.com whether there is a newer STEPSS, and says so on
+     * {@link #updateBanner} if there is.
      *
      * <p>Silent about everything else. A user who did not ask for this does
      * not want an error about it: no network, a proxy, a redirect that names
@@ -3784,13 +3779,9 @@ public class StepssUI extends javax.swing.JFrame {
      * waits on it: startup is finished by the time it is even started.
      *
      * <p>Started from the frame's first {@code windowOpened}, not from the
-     * constructor, and the difference is two bugs rather than a preference.
-     * The splash holds the window back for up to three seconds, so a check
-     * started at the end of the constructor runs against a frame nobody can
-     * see yet. And the banner's twelve second expiry runs from the call, not
-     * from first paint, so an early notice spent a quarter of its life behind
-     * a hidden window. Both go away once the check begins after the window is
-     * up.
+     * constructor: the splash holds the window back for up to three seconds,
+     * so a check started at the end of the constructor runs against a frame
+     * nobody can see yet.
      */
     private void checkForUpdatesAtStartup() {
         if (!preferences().getBoolean(CHECK_UPDATES_KEY, true)) {
@@ -3811,10 +3802,9 @@ public class StepssUI extends javax.swing.JFrame {
             }
             final String published = Version.fromReleaseUrl(location);
             SwingUtilities.invokeLater(() -> {
-                banner.notice(notice, "Open release page",
-                        () -> PlatformLauncher.openUrl(location));
-                // The banner clears on the user's next click, so the About box
-                // keeps the fact after it has gone.
+                updateBanner.announce(notice, HOW_TO_UPDATE,
+                        () -> PlatformLauncher.openUrl(Docs.UPDATING.url()));
+                // The About box keeps the fact after the notice is dismissed.
                 versionLabel.setText("<html><b>Version:</b> " + this_version
                         + " (latest version available: " + published + ")</html>");
             });
@@ -6172,7 +6162,7 @@ public class StepssUI extends javax.swing.JFrame {
     }//GEN-LAST:event_loadCodegenFilesActionPerformed
 
     private void displayCGfilesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_displayCGfilesActionPerformed
-        codegenPane.setText("Loaded Codegen Files:\n");
+        codegenPane.setText("Generated files:\n");
         for (File temp : generatedCGFiles) {
             codegenPane.append(temp.getAbsolutePath()+"\n");
         }
@@ -6919,6 +6909,13 @@ public class StepssUI extends javax.swing.JFrame {
 
     private final StatusBar statusBar = new StatusBar();
     private final InlineBanner banner = new InlineBanner();
+    /**
+     * The startup update notice, on a line of its own. {@link #banner} is
+     * cleared by every click and key press, including the click that closes the
+     * examples dialog in front of the window at startup, and is reused by every
+     * other message. This one is left only by its own two buttons.
+     */
+    private final InlineBanner updateBanner = new InlineBanner();
     private Boolean savedOutputBool = false;
     private Platform platform;
     private Toolchain toolchain;
@@ -7028,6 +7025,8 @@ public class StepssUI extends javax.swing.JFrame {
     // versions the update check compares against, are the same pages.
     private static final String RELEASES_URL = "https://github.com/SPS-L/stepss-java-ui/releases";
     private static final String RELEASES_LATEST_URL = RELEASES_URL + "/latest";
+    /** The button that opens {@link Docs#UPDATING}. */
+    private static final String HOW_TO_UPDATE = "How to update";
     private boolean ssa = false;
     /**
      * Set by the Stop button, cleared when a run starts; read by the run's

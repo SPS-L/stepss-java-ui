@@ -80,6 +80,10 @@ public final class Docs {
     // The pages, named after what they document rather than after the button
     // that opens them, so a page reached from two places stays one constant.
 
+    /** The update commands for each platform's package manager. */
+    public static final Page UPDATING =
+            page("getting-started/updating/", "Updating STEPSS");
+
     /** The tour of the six tabs, one section each. */
     public static final Page TAB_SYSTEM_DATA =
             page("gui/interface/#system-data", "The System Data tab");
@@ -137,6 +141,9 @@ public final class Docs {
     // group is described by more than one page, the tab's own section comes
     // first: it answers "where am I", and the references answer "what do I put
     // in it", which is the order someone lost enough to press ? wants them in.
+
+    /** Opened by the update notice and the update dialog, not by a ? button. */
+    public static final Page[] UPDATE_NOTICE = {UPDATING};
 
     public static final Page[] SYSTEM_DATA_FILES = {
         TAB_SYSTEM_DATA, FILE_FORMATS, NETWORK, DYNAMIC_MODELS, SOLVER_SETTINGS};

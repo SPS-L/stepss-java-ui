@@ -80,7 +80,7 @@ public final class UpdateHarness {
     /**
      * The banner's action button must belong to the message that asked for it
      * and to no other. A button left visible from a previous message is the
-     * fault worth guarding: it would offer "Open release page" beside an
+     * fault worth guarding: it would offer "How to update" beside an
      * unrelated warning.
      *
      * <p>Runs on the EDT through invokeAndWait because InlineBanner marshals
@@ -94,15 +94,23 @@ public final class UpdateHarness {
 
             SwingUtilities.invokeAndWait(() ->
                     banner.notice("<html>STEPSS 3.75 is available.</html>",
-                            "Open release page", () -> ran[0] = true));
+                            "How to update", () -> ran[0] = true));
             SwingUtilities.invokeAndWait(() -> {
                 expectTrue("notice shows the banner", banner.isVisible());
                 expectTrue("action button shown", banner.actionButtonVisibleForTests());
-                expect("action button labelled", "Open release page",
+                expect("action button labelled", "How to update",
                         banner.actionButtonTextForTests());
                 banner.actionButtonClickForTests();
             });
             expectTrue("action runs the runnable", ran[0]);
+
+            SwingUtilities.invokeAndWait(() -> {
+                banner.notice("Saved", "Open folder", () -> { });
+                expectTrue("a notice fades", banner.expiringForTests());
+                banner.announce("STEPSS 3.75 is available.", "How to update", () -> { });
+                expectTrue("an announcement shows the banner", banner.isVisible());
+                expectFalse("an announcement does not fade", banner.expiringForTests());
+            });
 
             SwingUtilities.invokeAndWait(() -> banner.warn("Something else entirely"));
             SwingUtilities.invokeAndWait(() -> expectFalse(

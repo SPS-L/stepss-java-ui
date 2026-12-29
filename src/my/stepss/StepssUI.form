@@ -1905,7 +1905,7 @@
                 </Component>
                 <Component class="javax.swing.JButton" name="displayCGfiles">
                   <Properties>
-                    <Property name="text" type="java.lang.String" value="Display loaded files"/>
+                    <Property name="text" type="java.lang.String" value="Display generated files"/>
                     <Property name="toolTipText" type="java.lang.String" value="Lists the generated Fortran files."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="displayCGfiles" noResource="true"/>

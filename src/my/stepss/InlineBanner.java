@@ -91,6 +91,17 @@ final class InlineBanner extends JPanel {
     }
 
     /**
+     * Like {@link #notice}, but stays until the user presses the action or
+     * Dismiss.
+     *
+     * @param actionLabel the button's text
+     * @param action      what the button does, run on the EDT
+     */
+    void announce(String text, String actionLabel, Runnable action) {
+        show(text, UIManager.getColor("Component.accentColor"), false, actionLabel, action);
+    }
+
+    /**
      * The user has begun doing something else, so whatever is on the banner is
      * now out of date.
      *
@@ -197,6 +208,10 @@ final class InlineBanner extends JPanel {
     // getComponents() would pass while asserting nothing about the contract.
     boolean actionButtonVisibleForTests() {
         return actionButton.isVisible();
+    }
+
+    boolean expiringForTests() {
+        return expiry.isRunning();
     }
 
     String actionButtonTextForTests() {
