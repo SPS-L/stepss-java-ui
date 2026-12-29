@@ -203,8 +203,7 @@ public class StepssUI extends javax.swing.JFrame {
             prefs.putBoolean(FIRST_RUN, false);
         }
 
-        ToolTipManager.sharedInstance().setDismissDelay(6000000);
-        ToolTipManager.sharedInstance().setEnabled(false);
+        ToolTips.configure();
         DefaultCaret caret = (DefaultCaret) simulationOutput.getCaret();
         caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
         ssaPane.setEditable(false);
@@ -434,9 +433,9 @@ public class StepssUI extends javax.swing.JFrame {
     private void layoutAnalysisTab() {
         ActionBar.markPrimary(runDyngraphButton);
         ActionBar.markPrimary(ssaButton1);
-        clearSsaOutput.setToolTipText("Empties the output above.");
+        clearSsaOutput.setToolTipText("Clears the output above.");
         clearSsaOutput.addActionListener(evt -> clearSsaOutputActionPerformed(evt));
-        saveSsaOutput.setToolTipText("Writes the output above to a file.");
+        saveSsaOutput.setToolTipText("Saves the output above to a file.");
         saveSsaOutput.addActionListener(evt -> saveSsaOutputActionPerformed(evt));
 
         JPanel content = new JPanel(new GridBagLayout());
@@ -954,12 +953,12 @@ public class StepssUI extends javax.swing.JFrame {
             nppDiagramButton};
         for (JButton button : editButtons) {
             button.setIcon(EditIcon.SMALL);
-            button.setToolTipText("Open this file in your default editor");
+            button.setToolTipText("Opens this file in the default editor.");
             button.putClientProperty("JButton.buttonType", "toolBarButton");
             button.setMargin(new Insets(0, 0, 0, 0));
         }
         nppDiagramButton.setToolTipText(
-                "Open this diagram in your default SVG viewer or editor");
+                "Opens this diagram in the default SVG application.");
     }
 
     /**
@@ -1390,7 +1389,7 @@ public class StepssUI extends javax.swing.JFrame {
         jPanel2.setName("jPanel2"); // NOI18N
 
         loadData1.setText("Load file");
-        loadData1.setToolTipText("Click to load a data file of the network.");
+        loadData1.setToolTipText("Selects a system data file.");
         loadData1.setName("loadData1"); // NOI18N
         loadData1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1407,7 +1406,7 @@ public class StepssUI extends javax.swing.JFrame {
         fileData2.setName("fileData2"); // NOI18N
 
         loadData2.setText("Load file");
-        loadData2.setToolTipText("Click to load a data file of the network.");
+        loadData2.setToolTipText("Selects a system data file.");
         loadData2.setName("loadData2"); // NOI18N
         loadData2.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1420,7 +1419,7 @@ public class StepssUI extends javax.swing.JFrame {
         fileData3.setName("fileData3"); // NOI18N
 
         loadData3.setText("Load file");
-        loadData3.setToolTipText("Click to load a data file of the network.");
+        loadData3.setToolTipText("Selects a system data file.");
         loadData3.setName("loadData3"); // NOI18N
         loadData3.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1433,7 +1432,7 @@ public class StepssUI extends javax.swing.JFrame {
         fileData4.setName("fileData4"); // NOI18N
 
         loadData4.setText("Load file");
-        loadData4.setToolTipText("Click to load a data file of the network.");
+        loadData4.setToolTipText("Selects a system data file.");
         loadData4.setName("loadData4"); // NOI18N
         loadData4.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1445,7 +1444,7 @@ public class StepssUI extends javax.swing.JFrame {
         jLabel1.setName("jLabel1"); // NOI18N
 
         clearDataFiles.setText("Clear files");
-        clearDataFiles.setToolTipText("Empties every row on this tab: the ten data files, the disturbance file and the one-line diagram.");
+        clearDataFiles.setToolTipText("Clears all the files on this tab.");
         clearDataFiles.setName("clearDataFiles"); // NOI18N
         clearDataFiles.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1458,7 +1457,7 @@ public class StepssUI extends javax.swing.JFrame {
         fileData5.setName("fileData5"); // NOI18N
 
         loadData5.setText("Load file");
-        loadData5.setToolTipText("Click to load a data file of the network.");
+        loadData5.setToolTipText("Selects a system data file.");
         loadData5.setName("loadData5"); // NOI18N
         loadData5.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1513,7 +1512,7 @@ public class StepssUI extends javax.swing.JFrame {
         fileDist.setName("fileDist"); // NOI18N
 
         loadDist.setText("Load file");
-        loadDist.setToolTipText("Click to load the disturbance file with the description of the fault to be simulated.");
+        loadDist.setToolTipText("Selects the file with the disturbances to simulate.");
         loadDist.setName("loadDist"); // NOI18N
         loadDist.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1525,7 +1524,7 @@ public class StepssUI extends javax.swing.JFrame {
         jLabel9.setName("jLabel9"); // NOI18N
 
         loadData6.setText("Load file");
-        loadData6.setToolTipText("Click to load a data file of the network.");
+        loadData6.setToolTipText("Selects a system data file.");
         loadData6.setName("loadData6"); // NOI18N
         loadData6.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1545,7 +1544,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadData7.setText("Load file");
-        loadData7.setToolTipText("Click to load a data file of the network.");
+        loadData7.setToolTipText("Selects a system data file.");
         loadData7.setName("loadData7"); // NOI18N
         loadData7.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1565,7 +1564,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadData8.setText("Load file");
-        loadData8.setToolTipText("Click to load a data file of the network.");
+        loadData8.setToolTipText("Selects a system data file.");
         loadData8.setName("loadData8"); // NOI18N
         loadData8.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1585,7 +1584,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadData9.setText("Load file");
-        loadData9.setToolTipText("Click to load a data file of the network.");
+        loadData9.setToolTipText("Selects a system data file.");
         loadData9.setName("loadData9"); // NOI18N
         loadData9.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1776,7 +1775,7 @@ public class StepssUI extends javax.swing.JFrame {
         jPanel4.setName("jPanel4"); // NOI18N
 
         clearObsFileButton.setText("Clear files");
-        clearObsFileButton.setToolTipText("<html>Empties the whole tab: the three runtime rows, the four recording checkboxes,<br>\nthe observables file, and anything chosen in the dialog.</html>");
+        clearObsFileButton.setToolTipText("Resets everything on this tab.");
         clearObsFileButton.setName("clearObsFileButton"); // NOI18N
         clearObsFileButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1785,7 +1784,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         saveOutputTrajButton.setText("Save output trajectory");
-        saveOutputTrajButton.setToolTipText("<html>Click to save the trajectories of certain observables during the simulation. <br>\nThese observables need to be specified in a file and loaded below, or built with Show observable dialog.</html>");
+        saveOutputTrajButton.setToolTipText("Records the observables chosen below, for plotting after the run.");
         saveOutputTrajButton.setName("saveOutputTrajButton"); // NOI18N
         saveOutputTrajButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1794,7 +1793,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadObsButton.setText("Load file");
-        loadObsButton.setToolTipText("<html>Click to load the file listing the observables saved during the simulation.<br><br>\nOne request per line: a type, then the equipment's name, or * for every one of that type.<br>\nThe eight types are BUS, SHUNT, IMPLOAD, BRANCH, SYNC, INJEC, TWOP and DCTL.<br><br>\nFor example:<br><br>\nBUS b7<br>\nSYNC g1<br>\nSYNC g2<br>\nBRANCH *<br><br>\nBUS-REC and BRANCH-CUR record rectangular voltages and currents instead.<br>\nThe ? beside this row opens the full reference.</html>");
+        loadObsButton.setToolTipText("Selects an observables file. The ? button explains the format.");
         loadObsButton.setName("loadObsButton"); // NOI18N
         loadObsButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1809,11 +1808,11 @@ public class StepssUI extends javax.swing.JFrame {
         jLabel10.setName("jLabel10"); // NOI18N
 
         saveInitButton.setText("Save initialization data");
-        saveInitButton.setToolTipText("<html>Activate to write the settings, the comments and the initialization data to init.trace. <br>\nUseful for debugging reasons.</html>");
+        saveInitButton.setToolTipText("Writes the initialization data to init.trace.");
         saveInitButton.setName("saveInitButton"); // NOI18N
 
         observFileWizButton.setText("Show observable dialog");
-        observFileWizButton.setToolTipText("Builds an observables file by picking equipment from the case, instead of writing one by hand.");
+        observFileWizButton.setToolTipText("Selects observables by name, without writing a file.");
         observFileWizButton.setName("observFileWizButton"); // NOI18N
         observFileWizButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1825,10 +1824,10 @@ public class StepssUI extends javax.swing.JFrame {
         jPanel7.setName("jPanel7"); // NOI18N
         jPanel7.setLayout(new java.awt.GridBagLayout());
 
-        runtimeObsType.setToolTipText("<html>Click to choose the kind of observable you want to see in run-time during the simulation</html>");
+        runtimeObsType.setToolTipText("Quantity to plot while the simulation runs.");
         runtimeObsType.setName("runtimeObsType"); // NOI18N
 
-        runtimeObsName.setToolTipText("<html>Here you clarify the name of the equipment you want to observe. For example:<br>\n1) if you selected Bus Voltage as the type of observable, here you should put the name of the bus.<br>\n2) if you selected Machine Speed or Center of Inertia as the type of observable, here you should put the name of the synchronous machine.<br>\n3) if you selected Wall Time as the type of observable, here you should put RT, as it will plot wall time VS Simulation time.<br>\n4) if you selected Injector Observable or Two-port injector Observable, put two names: the equipment, then the observable within its model, separated by a space.</html>");
+        runtimeObsName.setToolTipText("<html>Name of the equipment. Not needed for Wall Time and Injector solutions.<br>For injectors, add a space and the name of the observable.</html>");
         runtimeObsName.setName("runtimeObsName"); // NOI18N
 
         jLabel30.setText("<html><b>Runtime observables</b></html>");
@@ -1842,24 +1841,24 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         saveContTrace.setText("Save continuous trace");
-        saveContTrace.setToolTipText("<html>Activate to record how the Newton solver converged at each step, in cont.trace. <br>\nUseful for debugging, and it can slow the simulation down.</html>");
+        saveContTrace.setToolTipText("Writes the Newton iterations to cont.trace. Can slow the simulation down.");
         saveContTrace.setName("saveContTrace"); // NOI18N
 
         saveDiscTrace.setSelected(true);
         saveDiscTrace.setText("Save discrete trace");
-        saveDiscTrace.setToolTipText("<html>Activate to record the discrete events in disc.trace: the switching in the disturbance file, <br>\nthe discrete controllers, and the discrete variables of injector, torque, exciter and two-port models.</html>");
+        saveDiscTrace.setToolTipText("Writes the discrete events to disc.trace.");
         saveDiscTrace.setName("saveDiscTrace"); // NOI18N
 
-        runtimeObsType1.setToolTipText("<html>Click to choose the kind of observable you want to see in run-time during the simulation</html>");
+        runtimeObsType1.setToolTipText("Quantity to plot while the simulation runs.");
         runtimeObsType1.setName("runtimeObsType1"); // NOI18N
 
-        runtimeObsName1.setToolTipText("<html>Here you clarify the name of the equipment you want to observe. For example:<br>\n1) if you selected Bus Voltage as the type of observable, here you should put the name of the bus.<br>\n2) if you selected Machine Speed or Center of Inertia as the type of observable, here you should put the name of the synchronous machine.<br>\n3) if you selected Wall Time as the type of observable, here you should put RT, as it will plot wall time VS Simulation time.<br>\n4) if you selected Injector Observable or Two-port injector Observable, put two names: the equipment, then the observable within its model, separated by a space.</html>");
+        runtimeObsName1.setToolTipText("<html>Name of the equipment. Not needed for Wall Time and Injector solutions.<br>For injectors, add a space and the name of the observable.</html>");
         runtimeObsName1.setName("runtimeObsName1"); // NOI18N
 
-        runtimeObsType2.setToolTipText("<html>Click to choose the kind of observable you want to see in run-time during the simulation</html>");
+        runtimeObsType2.setToolTipText("Quantity to plot while the simulation runs.");
         runtimeObsType2.setName("runtimeObsType2"); // NOI18N
 
-        runtimeObsName2.setToolTipText("<html>Here you clarify the name of the equipment you want to observe. For example:<br>\n1) if you selected Bus Voltage as the type of observable, here you should put the name of the bus.<br>\n2) if you selected Machine Speed or Center of Inertia as the type of observable, here you should put the name of the synchronous machine.<br>\n3) if you selected Wall Time as the type of observable, here you should put RT, as it will plot wall time VS Simulation time.<br>\n4) if you selected Injector Observable or Two-port injector Observable, put two names: the equipment, then the observable within its model, separated by a space.</html>");
+        runtimeObsName2.setToolTipText("<html>Name of the equipment. Not needed for Wall Time and Injector solutions.<br>For injectors, add a space and the name of the observable.</html>");
         runtimeObsName2.setName("runtimeObsName2"); // NOI18N
 
         javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
@@ -1962,7 +1961,7 @@ public class StepssUI extends javax.swing.JFrame {
         jScrollPane3.setViewportView(pfcPane);
 
         runPF.setText("Run power flow");
-        runPF.setToolTipText("Solves the power flow with Helios, giving the operating point the dynamic simulation starts from.");
+        runPF.setToolTipText("Solves the power flow with Helios.");
         runPF.setName("runPF"); // NOI18N
         runPF.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1971,7 +1970,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadBusOverview.setText("Bus overview");
-        loadBusOverview.setToolTipText("<html>Shows the solved bus voltages and angles in the pane above.<br>\nRead back from in_net.res.</html>");
+        loadBusOverview.setToolTipText("Shows the bus voltages and angles.");
         loadBusOverview.setEnabled(false);
         loadBusOverview.setName("loadBusOverview"); // NOI18N
         loadBusOverview.addActionListener(new java.awt.event.ActionListener() {
@@ -1981,7 +1980,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadFlows.setText("Branch flows");
-        loadFlows.setToolTipText("<html>Click to see the branch flow table.<br>\nP and Q at each end, losses, and loading as a percentage of rated MVA.</html>");
+        loadFlows.setToolTipText("Shows the branch power flows, losses and loading.");
         loadFlows.setEnabled(false);
         loadFlows.setName("loadFlows"); // NOI18N
         loadFlows.addActionListener(new java.awt.event.ActionListener() {
@@ -1991,7 +1990,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadLFRESV2DAT.setText("Add Helios results to data");
-        loadLFRESV2DAT.setToolTipText("<html>Puts this run's in_volt_trfo.dat into system data row 10.<br>\nThe dynamic simulation then starts from the operating point just solved.</html>");
+        loadLFRESV2DAT.setToolTipText("Puts this solution in data file row 10, for the dynamic simulation.");
         loadLFRESV2DAT.setEnabled(false);
         loadLFRESV2DAT.setName("loadLFRESV2DAT"); // NOI18N
         loadLFRESV2DAT.addActionListener(new java.awt.event.ActionListener() {
@@ -2001,7 +2000,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         savePFSolution.setText("Save power flow solution");
-        savePFSolution.setToolTipText("<html>Click to keep this run's in_volt_trfo.dat.<br>\nThe next power flow overwrites the one in the temporary directory; a saved copy can be loaded as a data file later.</html>");
+        savePFSolution.setToolTipText("Saves this solution as a data file, for later use.");
         savePFSolution.setEnabled(false);
         savePFSolution.setName("savePFSolution"); // NOI18N
         savePFSolution.addActionListener(new java.awt.event.ActionListener() {
@@ -2011,7 +2010,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadGens.setText("Generators & SVCs");
-        loadGens.setToolTipText("<html>Shows generator and SVC output against their limits, in the pane above.<br>\nRead back from in_gen.res and in_svc.res.</html>");
+        loadGens.setToolTipText("Shows the generator and SVC outputs and their limits.");
         loadGens.setEnabled(false);
         loadGens.setName("loadGens"); // NOI18N
         loadGens.addActionListener(new java.awt.event.ActionListener() {
@@ -2021,7 +2020,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadTrfos.setText("Adjustable transformers");
-        loadTrfos.setToolTipText("<html>Shows the transformer ratios in the pane above, including any Helios adjusted.<br>\nRead back from in_trfo.res.</html>");
+        loadTrfos.setToolTipText("Shows the transformer ratios, including those Helios adjusted.");
         loadTrfos.setEnabled(false);
         loadTrfos.setName("loadTrfos"); // NOI18N
         loadTrfos.addActionListener(new java.awt.event.ActionListener() {
@@ -2031,7 +2030,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadPow.setText("Global power balance");
-        loadPow.setToolTipText("<html>Shows generation, load, shunts and network losses in the pane above.<br>\nRead back from in_bal.res.</html>");
+        loadPow.setToolTipText("Shows the total generation, load, shunts and losses.");
         loadPow.setEnabled(false);
         loadPow.setName("loadPow"); // NOI18N
         loadPow.addActionListener(new java.awt.event.ActionListener() {
@@ -2041,7 +2040,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         clearPFCOutput.setText("Clear all");
-        clearPFCOutput.setToolTipText("Click to clear the above pane.");
+        clearPFCOutput.setToolTipText("Clears the output above.");
         clearPFCOutput.setEnabled(false);
         clearPFCOutput.setName("clearPFCOutput"); // NOI18N
         clearPFCOutput.addActionListener(new java.awt.event.ActionListener() {
@@ -2111,7 +2110,7 @@ public class StepssUI extends javax.swing.JFrame {
         jScrollPane1.setViewportView(simulationOutput);
 
         runSimulation.setText("Run dynamic simulation");
-        runSimulation.setToolTipText("Click to run the simulation.");
+        runSimulation.setToolTipText("Runs the simulation with RAMSES.");
         runSimulation.setName("runSimulation"); // NOI18N
         runSimulation.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2120,7 +2119,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         saveSimulOutput.setText("Save current output");
-        saveSimulOutput.setToolTipText("Click to save the information shown above to a txt file.");
+        saveSimulOutput.setToolTipText("Saves the output above to a file.");
         saveSimulOutput.setEnabled(false);
         saveSimulOutput.setName("saveSimulOutput"); // NOI18N
         saveSimulOutput.addActionListener(new java.awt.event.ActionListener() {
@@ -2130,7 +2129,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadOutput.setText("Load output");
-        loadOutput.setToolTipText("Click to load the output of the simulation.");
+        loadOutput.setToolTipText("Shows the simulation output again.");
         loadOutput.setEnabled(false);
         loadOutput.setName("loadOutput"); // NOI18N
         loadOutput.addActionListener(new java.awt.event.ActionListener() {
@@ -2140,7 +2139,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadContTrace.setText("Load continuous trace");
-        loadContTrace.setToolTipText("<html>Click to see the continuous trace of the simulation.<br>\nThis involves a detailed view on the Newton iterations and the time-step evolution.</html>");
+        loadContTrace.setToolTipText("Shows the Newton iterations.");
         loadContTrace.setEnabled(false);
         loadContTrace.setName("loadContTrace"); // NOI18N
         loadContTrace.addActionListener(new java.awt.event.ActionListener() {
@@ -2150,7 +2149,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadDiscTrace.setText("Load discrete trace");
-        loadDiscTrace.setToolTipText("<html>Click to see the discrete trace of the simulation.<br>\nThis involves a detailed view on the discrete changes happening during the simulation.</html>");
+        loadDiscTrace.setToolTipText("Shows the discrete events.");
         loadDiscTrace.setEnabled(false);
         loadDiscTrace.setName("loadDiscTrace"); // NOI18N
         loadDiscTrace.addActionListener(new java.awt.event.ActionListener() {
@@ -2160,7 +2159,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         clearSimulOutput.setText("Clear all");
-        clearSimulOutput.setToolTipText("Click to clear the above pane.");
+        clearSimulOutput.setToolTipText("Clears the output above and deletes the traces of the run.");
         clearSimulOutput.setEnabled(false);
         clearSimulOutput.setName("clearSimulOutput"); // NOI18N
         clearSimulOutput.addActionListener(new java.awt.event.ActionListener() {
@@ -2170,7 +2169,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadInitTraceButton.setText("Load initialization");
-        loadInitTraceButton.setToolTipText("<html>Click to see the initialization data of the simulation.<br>\nThis involves a detailed view of the initial state of the simulation.</html>");
+        loadInitTraceButton.setToolTipText("Shows the initialization data.");
         loadInitTraceButton.setEnabled(false);
         loadInitTraceButton.setName("loadInitTraceButton"); // NOI18N
         loadInitTraceButton.addActionListener(new java.awt.event.ActionListener() {
@@ -2180,7 +2179,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         stopSimulationButton.setText("Stop simulation");
-        stopSimulationButton.setToolTipText("Click to end the simulation before reaching the horizon (as defined in the disturbance file).");
+        stopSimulationButton.setToolTipText("Stops the simulation. Press again to terminate it.");
         stopSimulationButton.setEnabled(false);
         stopSimulationButton.setName("stopSimulationButton"); // NOI18N
         stopSimulationButton.addActionListener(new java.awt.event.ActionListener() {
@@ -2190,7 +2189,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         searchTextField.setText("Search...");
-        searchTextField.setToolTipText("<html>Finds text in the pane above.<br>\nEnter highlights the next match, and starts again from the top once there are no more.</html>");
+        searchTextField.setToolTipText("Press Enter to find the next match.");
         searchTextField.setName("searchTextField"); // NOI18N
         searchTextField.addFocusListener(new java.awt.event.FocusAdapter() {
             public void focusGained(java.awt.event.FocusEvent evt) {
@@ -2265,7 +2264,7 @@ public class StepssUI extends javax.swing.JFrame {
         jPanel8.setName("jPanel8"); // NOI18N
 
         runDyngraphButton.setText("Extract curves");
-        runDyngraphButton.setToolTipText("Click to initiate dialog for selecting the observables you want to plot.");
+        runDyngraphButton.setToolTipText("Selects curves to plot from the current trajectory.");
         runDyngraphButton.setEnabled(false);
         runDyngraphButton.setName("runDyngraphButton"); // NOI18N
         runDyngraphButton.addActionListener(new java.awt.event.ActionListener() {
@@ -2275,7 +2274,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         saveTrajToFileButton.setText("Save current trajectory");
-        saveTrajToFileButton.setToolTipText("Click to save the trajectory file of the last simulation.");
+        saveTrajToFileButton.setToolTipText("Saves the current trajectory to a .trj file.");
         saveTrajToFileButton.setEnabled(false);
         saveTrajToFileButton.setName("saveTrajToFileButton"); // NOI18N
         saveTrajToFileButton.addActionListener(new java.awt.event.ActionListener() {
@@ -2285,7 +2284,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         closeCurveWindowsButton.setText("Close all curve windows");
-        closeCurveWindowsButton.setToolTipText("Closes every run-time and extracted-curve window this session opened.");
+        closeCurveWindowsButton.setToolTipText("Closes all the curve windows of this session.");
         closeCurveWindowsButton.setName("closeCurveWindowsButton"); // NOI18N
         closeCurveWindowsButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2295,7 +2294,7 @@ public class StepssUI extends javax.swing.JFrame {
 
 
         loadTrajToFileButton.setText("Load trajectory");
-        loadTrajToFileButton.setToolTipText("Click to load a trajectory file that you saved from a previous simulation.");
+        loadTrajToFileButton.setToolTipText("Loads a saved .trj file.");
         loadTrajToFileButton.setName("loadTrajToFileButton"); // NOI18N
         loadTrajToFileButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2304,7 +2303,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         saveDynJac.setText("Save dynamic Jacobian...");
-        saveDynJac.setToolTipText("Saves the last analysis as one archive: the Jacobian it reduced, taken at the same instant as the eigenvalues, and the results it produced");
+        saveDynJac.setToolTipText("Saves the Jacobian and the results of the last analysis in one archive.");
         saveDynJac.setEnabled(false);
         saveDynJac.setName("saveDynJac"); // NOI18N
         saveDynJac.addActionListener(new java.awt.event.ActionListener() {
@@ -2314,7 +2313,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         loadDynJac.setText("Load dynamic Jacobian...");
-        loadDynJac.setToolTipText("Opens an archive saved by the button beside this one, on this machine or another");
+        loadDynJac.setToolTipText("Opens a saved analysis archive.");
         loadDynJac.setName("loadDynJac"); // NOI18N
         loadDynJac.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2329,7 +2328,7 @@ public class StepssUI extends javax.swing.JFrame {
         jLabel8.setName("jLabel8"); // NOI18N
 
         ssaButton1.setText("Run small-signal stability analysis");
-        ssaButton1.setToolTipText("<html>Linearises the case at the analysis time and computes its eigenvalues.<br>\nEach run opens its own results window; the engine's own output goes to the Dynamic Simulation pane.</html>");
+        ssaButton1.setToolTipText("Computes the eigenvalues at the analysis time.");
         ssaButton1.setName("ssaButton1"); // NOI18N
         ssaButton1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2341,7 +2340,7 @@ public class StepssUI extends javax.swing.JFrame {
         ssaDirectory.setName("ssaDirectory"); // NOI18N
 
         loadSSADir.setText("Select results directory");
-        loadSSADir.setToolTipText("Directory the Jacobian and small-signal results are copied to");
+        loadSSADir.setToolTipText("Selects the folder for the Jacobian and the results.");
         loadSSADir.setName("loadSSADir"); // NOI18N
         loadSSADir.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2353,14 +2352,14 @@ public class StepssUI extends javax.swing.JFrame {
         ssaBasenameLabel.setName("ssaBasenameLabel"); // NOI18N
 
         ssaBasename.setText("ssa");
-        ssaBasename.setToolTipText("Names the three results files, so several runs can share one directory");
+        ssaBasename.setToolTipText("Prefix of the results file names.");
         ssaBasename.setName("ssaBasename"); // NOI18N
 
         ssaTimeLabel.setText("Analysis time t [s]");
         ssaTimeLabel.setName("ssaTimeLabel"); // NOI18N
 
         ssaTime.setText("0.001");
-        ssaTime.setToolTipText("When to linearise: the run simulates with no disturbances up to this time, then analyses the point reached. Use a later time when the model does not start in steady state.");
+        ssaTime.setToolTipText("<html>Time at which the system is linearised.<br>Use a later time if the case does not start in steady state.</html>");
         ssaTime.setName("ssaTime"); // NOI18N
 
         ssaEngineNote.setText("This engine writes the older results format; only its dominant modes get participation factors and mode shapes.");
@@ -2453,7 +2452,7 @@ public class StepssUI extends javax.swing.JFrame {
         jScrollPane2.setViewportView(codegenPane);
 
         loadCodegenFiles.setText("Load files for Codegen");
-        loadCodegenFiles.setToolTipText("Takes one or more model descriptions written in the CODEGEN language, as .txt files.");
+        loadCodegenFiles.setToolTipText("Selects CODEGEN model files (.txt).");
         loadCodegenFiles.setName("loadCodegenFiles"); // NOI18N
         loadCodegenFiles.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2462,7 +2461,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         execCodegen.setText("Run Codegen");
-        execCodegen.setToolTipText("Translates the loaded descriptions into Fortran, reporting each block with its equation and state counts.");
+        execCodegen.setToolTipText("Translates the models to Fortran.");
         execCodegen.setEnabled(false);
         execCodegen.setName("execCodegen"); // NOI18N
         execCodegen.addActionListener(new java.awt.event.ActionListener() {
@@ -2472,7 +2471,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         displayCGfiles.setText("Display loaded files");
-        displayCGfiles.setToolTipText("Lists the Fortran files Run Codegen generated from the loaded models.");
+        displayCGfiles.setToolTipText("Lists the generated Fortran files.");
         displayCGfiles.setEnabled(false);
         displayCGfiles.setName("displayCGfiles"); // NOI18N
         displayCGfiles.addActionListener(new java.awt.event.ActionListener() {
@@ -2482,7 +2481,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         saveCGFiles.setText("Save converted files");
-        saveCGFiles.setToolTipText("Copies the generated .f90 files into a directory of your choosing.");
+        saveCGFiles.setToolTipText("Saves the generated .f90 files to a folder.");
         saveCGFiles.setEnabled(false);
         saveCGFiles.setName("saveCGFiles"); // NOI18N
         saveCGFiles.addActionListener(new java.awt.event.ActionListener() {
@@ -2492,7 +2491,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         Compile.setText("Compile");
-        Compile.setToolTipText("<html>Builds and links the generated Fortran against the engine, giving a custom simulator.<br>\nNeeds a Fortran toolchain on the machine; translating a model does not.</html>");
+        Compile.setToolTipText("Builds a simulator with these models. Needs a Fortran compiler.");
         Compile.setEnabled(false);
         Compile.setName("Compile"); // NOI18N
         Compile.addActionListener(new java.awt.event.ActionListener() {
@@ -2502,7 +2501,7 @@ public class StepssUI extends javax.swing.JFrame {
         });
 
         savedynsim.setText("Save executable");
-        savedynsim.setToolTipText("Keeps the compiled simulator as a file, rather than rebuilding it next time.");
+        savedynsim.setToolTipText("Saves the compiled simulator.");
         savedynsim.setEnabled(false);
         savedynsim.setName("savedynsim"); // NOI18N
         savedynsim.addActionListener(new java.awt.event.ActionListener() {
@@ -7429,16 +7428,12 @@ public class StepssUI extends javax.swing.JFrame {
             // adopted an older build from the Codegen tab", which look
             // identical from the Analysis tab otherwise.
             String seen = version == null
-                    ? "its version could not be read"
-                    : "it reports version " + version;
-            ssaEngineNote.setToolTipText("RAMSES "
+                    ? "The version of this engine could not be read."
+                    : "This engine is version " + version + ".";
+            ssaEngineNote.setToolTipText("<html>" + seen
+                    + "<br>STEPSS opens analysis results from RAMSES "
                     + my.stepss.ssa.EngineVersion.READABLE_SSA_SINCE
-                    + " and newer write participation factors and a mode shape"
-                    + " for every mode, and leave the filtering to this window."
-                    + " The engine in use does not: " + seen
-                    + ". This build reads those results only, so an analysis run"
-                    + " with this engine will produce files it cannot open."
-                    + " Every other kind of study is unaffected.");
+                    + " or newer.</html>");
         }
     }
 

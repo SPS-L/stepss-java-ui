@@ -128,12 +128,8 @@ public final class SsaResultsWindow extends JFrame {
 
         emOnly.addActionListener(event -> refilter());
         realLimitOn.addActionListener(event -> refilter());
-        realLimitOn.setToolTipText("Shows only the modes whose real part is"
-                + " above this, the ones with the least damping. The analysis"
-                + " writes every mode, so this is a question about the display"
-                + " and is answered again every time the number changes.");
-        realLimit.setToolTipText("Re(lambda) in 1/s. Modes at or below this"
-                + " are hidden from the table, the s-plane and the mode shape.");
+        realLimitOn.setToolTipText("Shows only the modes with a real part above this value.");
+        realLimit.setToolTipText("Smallest real part shown, in 1/s.");
         commitOn(realLimit, () -> {
             realLimitValue = parseField(realLimit, realLimitValue);
             // Typing a number is only a filter change when the box is on, but
@@ -144,18 +140,13 @@ public final class SsaResultsWindow extends JFrame {
             refilter();
         });
 
-        dampingZeta.setToolTipText("Damping ratio of the dashed ray on the"
-                + " s-plane. Modes to the left of it are better damped than"
-                + " this; 0.05 is the usual planning criterion. A display"
-                + " option: it hides nothing. Between 0 and 1.");
+        dampingZeta.setToolTipText("Damping ratio of the dashed line, 0 to 1. Hides no modes.");
         commitOn(dampingZeta, () -> {
             dampingZetaValue = parseZeta(dampingZeta, dampingZetaValue);
             splane.setDampingZeta(dampingZetaValue);
         });
 
-        pfThreshold.setToolTipText("Hides participation entries below this."
-                + " Entries below the run's own pf_floor were never written,"
-                + " so lowering this past it shows nothing more.");
+        pfThreshold.setToolTipText("Hides participation factors below this value.");
         commitOn(pfThreshold, () -> {
             pfThresholdValue = parseField(pfThreshold, pfThresholdValue);
             showSelected();
@@ -188,9 +179,7 @@ public final class SsaResultsWindow extends JFrame {
 
         // Disabled until there is a zoom to leave, so the button says whether
         // the plot is showing everything rather than only offering to make it.
-        resetZoom.setToolTipText("Back to the window fitted around the modes"
-                + " on screen. Drag a rectangle on the plot to zoom in;"
-                + " double-clicking it does this too.");
+        resetZoom.setToolTipText("Resets the zoom. Drag on the plot to zoom in.");
         resetZoom.addActionListener(event -> splane.resetZoom());
         splane.setZoomListener(() -> resetZoom.setEnabled(splane.isZoomed()));
         resetZoom.setEnabled(splane.isZoomed());

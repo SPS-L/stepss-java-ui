@@ -170,7 +170,7 @@ public final class Docs {
      * separately.
      *
      * @param subject what the group is, for the tooltip, as a noun phrase that
-     *                completes "Documentation for"
+     *                completes "Opens the documentation for"
      * @param pages   what the button offers, in menu order, at least one
      */
     public static JButton helpButton(String subject, Page... pages) {
@@ -179,7 +179,7 @@ public final class Docs {
         }
         final List<Page> offered = Arrays.asList(pages);
         JButton button = new JButton(HelpIcon.SMALL);
-        button.setToolTipText(tooltip(subject, offered));
+        button.setToolTipText("Opens the documentation for " + subject + ".");
         // The same treatment the pencils get: at the stock button insets a
         // 16px icon needs about 44px, and a mark that wide beside a heading
         // reads as an action rather than an aside.
@@ -244,24 +244,6 @@ public final class Docs {
             x = button.getWidth() - menu.width;
         }
         return new Point(x, y);
-    }
-
-    /**
-     * What the tooltip says. It names the destination when there is one, so
-     * the button is not a mystery before it is pressed, and says a choice is
-     * coming when there is more than one.
-     */
-    private static String tooltip(String subject, List<Page> pages) {
-        if (pages.size() == 1) {
-            return "Documentation for " + subject + ": opens "
-                    + pages.get(0).title();
-        }
-        StringBuilder text = new StringBuilder("<html>Documentation for ")
-                .append(subject).append(":<br>");
-        for (int i = 0; i < pages.size(); i++) {
-            text.append(i == 0 ? "" : ", ").append(pages.get(i).title());
-        }
-        return text.append("</html>").toString();
     }
 
     private Docs() {

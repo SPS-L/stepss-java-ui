@@ -82,8 +82,7 @@ public final class CurveWindow extends JFrame {
         JButton csv = new JButton("Save CSV...");
         csv.addActionListener(event -> saveText("csv", "CSV", toCsv(data)));
         JButton pair = new JButton("Save gnuplot pair...");
-        pair.setToolTipText("Saves this extraction's .cur and .plt, for plotting"
-                + " it in gnuplot yourself.");
+        pair.setToolTipText("Saves the .cur and .plt files, for gnuplot.");
         pair.addActionListener(event -> saveGnuplotPair());
         pair.setEnabled(data.source != null && data.source.isFile());
         JButton reset = new JButton("Reset zoom");

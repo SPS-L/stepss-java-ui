@@ -162,8 +162,7 @@ public final class LiveCurveWindow extends JFrame {
         // clicking a panel still resets that panel alone, which is the finer
         // grained control and the one nobody discovers.
         javax.swing.JButton reset = new javax.swing.JButton("Reset zoom");
-        reset.setToolTipText("Resets the zoom on every panel."
-                + " Drag a box on a panel to zoom it.");
+        reset.setToolTipText("Resets the zoom. Drag on a panel to zoom in.");
         reset.addActionListener(event -> {
             for (CurvePanel panel : panels) {
                 panel.resetZoom();

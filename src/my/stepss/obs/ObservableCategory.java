@@ -42,13 +42,11 @@ public final class ObservableCategory {
         BUS("BUS", "BUS", "Buses", ""),
         SHUNT("SHUNT", "SHUNT", "Shunts", ""),
         IMPLOAD("IMPLOAD", "LOAD", "Impedance loads",
-                "Names beginning M_ are synthesised from the power mismatch"
-                + " at that bus, not declared in the data."),
+                "Names starting with M_ come from the power mismatch at the bus."),
         BRANCH("BRANCH", "BRANCH", "Branches", ""),
         SYNC("SYNC", "SYNC", "Synchronous machines", ""),
         INJEC("INJEC", "INJ", "Injectors",
-                "Dynamic loads are injectors, so they belong here rather than"
-                + " under impedance loads."),
+                "Includes the dynamic loads."),
         TWOP("TWOP", "LINK", "Two-port injectors", ""),
         DCTL("DCTL", "DCTL", "Discrete controllers", "");
 
@@ -81,13 +79,12 @@ public final class ObservableCategory {
 
         /** Both spellings, so a user who read one can find the other. */
         public String tooltip() {
-            StringBuilder text = new StringBuilder("<html>Writes <b>")
-                    .append(keyword)
-                    .append(" &lt;name&gt;</b> lines into the observables file.");
+            StringBuilder text = new StringBuilder("<html>Keyword: <b>")
+                    .append(keyword).append("</b>");
             if (!keyword.equals(tag)) {
-                text.append("<br>DYNGRAPH lists these under <b>")
-                        .append(tag).append("</b>.");
+                text.append(" (<b>").append(tag).append("</b> in DYNGRAPH)");
             }
+            text.append('.');
             if (!note.isEmpty()) {
                 text.append("<br>").append(note);
             }
@@ -129,8 +126,8 @@ public final class ObservableCategory {
         String tooltip = kind.tooltip();
         nameLabel.setToolTipText(tooltip);
         field.setToolTipText(tooltip);
-        allBox.setToolTipText("Observe every " + kind.label().toLowerCase(
-                java.util.Locale.ROOT) + " in the network.");
+        allBox.setToolTipText("Observes all " + kind.label().toLowerCase(
+                java.util.Locale.ROOT) + ".");
         syncRemoveEnabled();
     }
 

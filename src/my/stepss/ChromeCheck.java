@@ -57,6 +57,7 @@ public final class ChromeCheck {
         checkBannerSurvivesTheActionThatRaisedIt();
         checkBannerDoesNotOutliveTheProblem();
         checkTheDockCanFindTheWindow();
+        checkToolTipsAreOn();
         System.out.println(failures == 0 ? "ALL CHROME CHECKS PASSED"
                 : failures + " CHROME CHECK(S) FAILED");
         System.exit(failures == 0 ? 0 : 1);
@@ -448,6 +449,24 @@ public final class ChromeCheck {
         JMenuBar bar = new JMenuBar();
         bar.add(menu);
         return bar;
+    }
+
+    /**
+     * Tooltips are on after startup's configuration, and stay up for a time a
+     * person can read in. The curve and s-plane coordinate readouts are
+     * tooltips too, so turning the shared manager off silences them as well.
+     */
+    private static void checkToolTipsAreOn() {
+        javax.swing.ToolTipManager manager = javax.swing.ToolTipManager.sharedInstance();
+        manager.setEnabled(false);
+        ToolTips.configure();
+        if (!manager.isEnabled()) {
+            fail("tooltips", "the shared ToolTipManager is disabled");
+        }
+        int dismiss = manager.getDismissDelay();
+        if (dismiss < 4_000 || dismiss > 60_000) {
+            fail("tooltips", "a tooltip stays up for " + dismiss + " ms");
+        }
     }
 
     private static void fail(String what, String detail) {
