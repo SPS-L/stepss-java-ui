@@ -140,7 +140,7 @@ public final class SsaResultsWindow extends JFrame {
             refilter();
         });
 
-        dampingZeta.setToolTipText("Damping ratio of the dashed line, 0 to 1. Hides no modes.");
+        dampingZeta.setToolTipText("Damping ratio of the dashed line, between 0 and 1.");
         commitOn(dampingZeta, () -> {
             dampingZetaValue = parseZeta(dampingZeta, dampingZetaValue);
             splane.setDampingZeta(dampingZetaValue);

@@ -28,10 +28,11 @@ public final class ObservableCategory {
      * The eight observable categories, in the order {@code observ_fin} writes
      * them into the trajectory and {@code dyngraph --list} emits them.
      *
-     * <p>Three are spelled differently in the two places a user meets them,
-     * which is why {@link #tooltip()} names both: the observables file says
-     * {@code IMPLOAD}, {@code INJEC} and {@code TWOP} where DYNGRAPH's listing
-     * says {@code LOAD}, {@code INJ} and {@code LINK}.
+     * <p>Three are spelled differently in the observables file and in
+     * DYNGRAPH's listing: {@code IMPLOAD}, {@code INJEC} and {@code TWOP} in
+     * the first, {@code LOAD}, {@code INJ} and {@code LINK} in the second.
+     * {@link #tooltip()} shows neither spelling, because choosing members in
+     * the picker needs no keyword.
      *
      * <p>{@code IMPLOAD} and {@code LOAD} are the same block, not two kinds of
      * load: RAMSES' LOAD module holds only a conductance and a susceptance per
@@ -42,7 +43,7 @@ public final class ObservableCategory {
         BUS("BUS", "BUS", "Buses", ""),
         SHUNT("SHUNT", "SHUNT", "Shunts", ""),
         IMPLOAD("IMPLOAD", "LOAD", "Impedance loads",
-                "Names starting with M_ come from the power mismatch at the bus."),
+                "Loads named M_... were added automatically to balance the bus."),
         BRANCH("BRANCH", "BRANCH", "Branches", ""),
         SYNC("SYNC", "SYNC", "Synchronous machines", ""),
         INJEC("INJEC", "INJ", "Injectors",
@@ -77,18 +78,12 @@ public final class ObservableCategory {
             return label;
         }
 
-        /** Both spellings, so a user who read one can find the other. */
+        /** What to type in the row, in the words of its label. */
         public String tooltip() {
-            StringBuilder text = new StringBuilder("<html>Keyword: <b>")
-                    .append(keyword).append("</b>");
-            if (!keyword.equals(tag)) {
-                text.append(" (<b>").append(tag).append("</b> in DYNGRAPH)");
-            }
-            text.append('.');
-            if (!note.isEmpty()) {
-                text.append("<br>").append(note);
-            }
-            return text.append("</html>").toString();
+            String names = "Names of the "
+                    + label.toLowerCase(java.util.Locale.ROOT) + " to observe.";
+            return note.isEmpty() ? names
+                    : "<html>" + names + "<br>" + note + "</html>";
         }
     }
 

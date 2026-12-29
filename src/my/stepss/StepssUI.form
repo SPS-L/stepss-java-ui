@@ -1087,7 +1087,7 @@
                 <Component class="javax.swing.JCheckBox" name="saveInitButton">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Save initialization data"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Writes the initialization data to init.trace."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Records the initialization data."/>
                     <Property name="name" type="java.lang.String" value="saveInitButton" noResource="true"/>
                   </Properties>
                 </Component>
@@ -1142,7 +1142,7 @@
                 <Component class="javax.swing.JCheckBox" name="saveContTrace">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Save continuous trace"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Writes the Newton iterations to cont.trace. Can slow the simulation down."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Records the convergence of the solver at each time step. Can slow the simulation down."/>
                     <Property name="name" type="java.lang.String" value="saveContTrace" noResource="true"/>
                   </Properties>
                 </Component>
@@ -1150,7 +1150,7 @@
                   <Properties>
                     <Property name="selected" type="boolean" value="true"/>
                     <Property name="text" type="java.lang.String" value="Save discrete trace"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Writes the discrete events to disc.trace."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Records the discrete events."/>
                     <Property name="name" type="java.lang.String" value="saveDiscTrace" noResource="true"/>
                   </Properties>
                 </Component>
@@ -1269,7 +1269,7 @@
                 <Component class="javax.swing.JButton" name="runPF">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Run power flow"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Solves the power flow with Helios."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Solves the power flow."/>
                     <Property name="name" type="java.lang.String" value="runPF" noResource="true"/>
                   </Properties>
                   <Events>
@@ -1290,7 +1290,7 @@
                 <Component class="javax.swing.JButton" name="loadLFRESV2DAT">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Add Helios results to data"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Puts this solution in data file row 10, for the dynamic simulation."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Uses this solution to start the dynamic simulation."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="loadLFRESV2DAT" noResource="true"/>
                   </Properties>
@@ -1301,7 +1301,7 @@
                 <Component class="javax.swing.JButton" name="savePFSolution">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Save power flow solution"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Saves this solution as a data file, for later use."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Saves this solution to a file, for later use."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="savePFSolution" noResource="true"/>
                   </Properties>
@@ -1334,7 +1334,7 @@
                 <Component class="javax.swing.JButton" name="loadTrfos">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Adjustable transformers"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Shows the transformer ratios, including those Helios adjusted."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Shows the transformer ratios, including the adjusted ones."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="loadTrfos" noResource="true"/>
                   </Properties>
@@ -1470,7 +1470,7 @@
                 <Component class="javax.swing.JButton" name="runSimulation">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Run dynamic simulation"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Runs the simulation with RAMSES."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Runs the dynamic simulation."/>
                     <Property name="name" type="java.lang.String" value="runSimulation" noResource="true"/>
                   </Properties>
                   <Events>
@@ -1502,7 +1502,7 @@
                 <Component class="javax.swing.JButton" name="loadContTrace">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Load continuous trace"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Shows the Newton iterations."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Shows the convergence of the solver."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="loadContTrace" noResource="true"/>
                   </Properties>
@@ -1684,7 +1684,7 @@
                 <Component class="javax.swing.JButton" name="saveTrajToFileButton">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Save current trajectory"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Saves the current trajectory to a .trj file."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Saves the current trajectory to a file."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="saveTrajToFileButton" noResource="true"/>
                   </Properties>
@@ -1705,7 +1705,7 @@
                 <Component class="javax.swing.JButton" name="loadTrajToFileButton">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Load trajectory"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Loads a saved .trj file."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Loads a saved trajectory."/>
                     <Property name="name" type="java.lang.String" value="loadTrajToFileButton" noResource="true"/>
                   </Properties>
                   <Events>
@@ -1715,7 +1715,7 @@
                 <Component class="javax.swing.JButton" name="saveDynJac">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Save dynamic Jacobian..."/>
-                    <Property name="toolTipText" type="java.lang.String" value="Saves the Jacobian and the results of the last analysis in one archive."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Saves the last analysis, to open it again later."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="saveDynJac" noResource="true"/>
                   </Properties>
@@ -1726,7 +1726,7 @@
                 <Component class="javax.swing.JButton" name="loadDynJac">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Load dynamic Jacobian..."/>
-                    <Property name="toolTipText" type="java.lang.String" value="Opens a saved analysis archive."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Opens a saved analysis."/>
                     <Property name="name" type="java.lang.String" value="loadDynJac" noResource="true"/>
                   </Properties>
                   <Events>
@@ -1764,7 +1764,7 @@
                 <Component class="javax.swing.JButton" name="loadSSADir">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Select results directory"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Selects the folder for the Jacobian and the results."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Selects the folder where the results are saved."/>
                     <Property name="name" type="java.lang.String" value="loadSSADir" noResource="true"/>
                   </Properties>
                   <Events>
@@ -1885,7 +1885,7 @@
                 <Component class="javax.swing.JButton" name="loadCodegenFiles">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Load files for Codegen"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Selects CODEGEN model files (.txt)."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Selects the model description files."/>
                     <Property name="name" type="java.lang.String" value="loadCodegenFiles" noResource="true"/>
                   </Properties>
                   <Events>
@@ -1917,7 +1917,7 @@
                 <Component class="javax.swing.JButton" name="saveCGFiles">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Save converted files"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Saves the generated .f90 files to a folder."/>
+                    <Property name="toolTipText" type="java.lang.String" value="Saves the generated Fortran files to a folder."/>
                     <Property name="enabled" type="boolean" value="false"/>
                     <Property name="name" type="java.lang.String" value="saveCGFiles" noResource="true"/>
                   </Properties>
